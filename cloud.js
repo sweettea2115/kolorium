@@ -7,7 +7,8 @@
   const BOOSTY_URL = "https://" + "boosty.to/kolorium";
   const TELEGRAM_BOT_USERNAME = "kolorium_app_bot";
   const YANDEX_CLIENT_ID = "851d671c5e61452cbc39fdee60c4a087";
-  const AUTH_REDIRECT_URL = "https://" + "sweettea2115.github.io/kolorium/";
+  const AUTH_REDIRECT_URL = window.location.hostname === "localhost"
+    ? "http://localhost" : "https://" + "sweettea2115.github.io/kolorium/";
   const TELEGRAM_INVOICE_URL = "";
   const REQUEST_TIMEOUT_MS = 6000;
   const AUTH_SESSION_KEY = "KOLORIUM_AUTH_SESSION";
@@ -103,7 +104,7 @@
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
       return Promise.reject(new TypeError("Enter a valid email address."));
     }
-    return authRequest("otp", {
+    return authRequest("otp?redirect_to=" + encodeURIComponent(AUTH_REDIRECT_URL), {
       method: "POST",
       body: JSON.stringify({ email: address, create_user: true })
     });

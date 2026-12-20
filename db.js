@@ -631,12 +631,10 @@
         migrated = true;
       }
     });
-    DEFAULT_DATA.markers.forEach(function (marker) {
-      if (!data.markers.some(function (item) { return item && item.id === marker.id; })) {
-        data.markers.push(Object.assign({}, marker));
-        migrated = true;
-      }
-    });
+    const mergedMarkers = mergeBaseMarkers(data.markers);
+    if (mergedMarkers.changed) migrated = true;
+    data.markers = mergedMarkers.markers;
+    remapMarkerReferences(data, mergedMarkers.idRemaps);
     data.markers.forEach(function (marker) {
       if (marker && typeof marker.nameEn !== "string") {
         marker.nameEn = markerNameTranslations[marker.name] || marker.name;
@@ -753,6 +751,91 @@
     return brand && code ? JSON.stringify([brand, code]) : "";
   }
 
+  function mergeBaseMarkers(markers) {
+    const existingMarkers = dedupeMarkersByBrandCode(Array.isArray(markers) ? markers : []);
+    const existingByKey = new Map();
+    existingMarkers.forEach(function (marker) {
+      const key = markerBrandCodeKey(marker);
+      if (key && !existingByKey.has(key)) existingByKey.set(key, marker);
+    });
+
+    const merged = [];
+    const markerKeys = new Set();
+    const markerIds = new Set();
+    const idRemaps = new Map();
+    let changed = !Array.isArray(markers) || existingMarkers.length !== markers.length;
+    DEFAULT_DATA.markers.forEach(function (baseMarker) {
+      const key = markerBrandCodeKey(baseMarker);
+      if (!key || markerKeys.has(key)) return;
+      const existing = existingByKey.get(key);
+      if (!existing) {
+        merged.push(Object.assign({}, baseMarker));
+        changed = true;
+      } else {
+        const marker = Object.assign({}, baseMarker, existing, {
+          id: existing.id || baseMarker.id,
+          brand: baseMarker.brand,
+          code: baseMarker.code,
+          name: baseMarker.name,
+          nameEn: baseMarker.nameEn,
+          hex: baseMarker.hex,
+          inStock: !!existing.inStock,
+          isDry: !!existing.isDry
+        });
+        if (existing.id !== marker.id || existing.brand !== marker.brand ||
+            existing.code !== marker.code || existing.name !== marker.name ||
+            existing.nameEn !== marker.nameEn || existing.hex !== marker.hex ||
+            existing.inStock !== marker.inStock || existing.isDry !== marker.isDry) {
+          changed = true;
+        }
+        merged.push(marker);
+      }
+      markerKeys.add(key);
+      markerIds.add(String(merged[merged.length - 1].id || ""));
+    });
+
+    existingMarkers.forEach(function (marker) {
+      const key = markerBrandCodeKey(marker);
+      if (key && markerKeys.has(key)) return;
+      const markerId = String(marker && marker.id || "");
+      if (!markerId || markerIds.has(markerId)) {
+        let nextId = "remote-marker-" + String(merged.length + 1);
+        while (markerIds.has(nextId)) nextId += "-1";
+        marker = Object.assign({}, marker, { id: nextId });
+        if (markerId && !idRemaps.has(markerId)) idRemaps.set(markerId, nextId);
+        changed = true;
+      }
+      merged.push(marker);
+      markerIds.add(String(marker.id || ""));
+      if (key) markerKeys.add(key);
+      changed = true;
+    });
+    return { markers: merged, changed: changed, idRemaps: idRemaps };
+  }
+
+  function remapMarkerReferences(data, idRemaps) {
+    const changes = [];
+    if (!idRemaps || !idRemaps.size) return changes;
+    (data.books || []).forEach(function (book) {
+      Object.keys(book && book.pages || {}).forEach(function (pageNumber) {
+        const page = book.pages[pageNumber];
+        (page && Array.isArray(page.colorCodes) ? page.colorCodes : []).forEach(function (code) {
+          if (code && idRemaps.has(code.overrideMarkerId)) {
+            changes.push({ code: code, markerId: code.overrideMarkerId });
+            code.overrideMarkerId = idRemaps.get(code.overrideMarkerId);
+          }
+        });
+      });
+    });
+    return changes;
+  }
+
+  function restoreMarkerReferences(changes) {
+    changes.forEach(function (change) {
+      change.code.overrideMarkerId = change.markerId;
+    });
+  }
+
   function dedupeMarkersByBrandCode(markers) {
     const unique = [];
     const indexesByKey = new Map();
@@ -782,11 +865,12 @@
 
   function hydrateRemoteCatalog(data) {
     let hydrated = false;
-    const uniqueMarkers = dedupeMarkersByBrandCode(data.markers);
-    if (uniqueMarkers.length !== data.markers.length) {
-      data.markers = uniqueMarkers;
+    const mergedMarkers = mergeBaseMarkers(data.markers);
+    if (mergedMarkers.changed) {
+      data.markers = mergedMarkers.markers;
       hydrated = true;
     }
+    remapMarkerReferences(data, mergedMarkers.idRemaps);
     const uniqueRemoteMarkers = dedupeMarkersByBrandCode(data.remoteCatalogMarkers || []);
     if (uniqueRemoteMarkers.length !== (data.remoteCatalogMarkers || []).length) {
       data.remoteCatalogMarkers = uniqueRemoteMarkers;
@@ -893,9 +977,11 @@
     const previousRemoteMarkers = data.remoteCatalogMarkers;
     const previousBrands = data.brands;
     data.brands = data.brands.slice();
-    data.markers = dedupeMarkersByBrandCode(data.markers);
+    const mergedMarkers = mergeBaseMarkers(data.markers);
+    data.markers = mergedMarkers.markers;
+    const markerReferenceChanges = remapMarkerReferences(data, mergedMarkers.idRemaps);
     data.remoteCatalogMarkers = dedupeMarkersByBrandCode(data.remoteCatalogMarkers);
-    if (data.markers.length !== previousMarkers.length ||
+    if (mergedMarkers.changed ||
         data.remoteCatalogMarkers.length !== previousRemoteMarkers.length) changed = true;
     const markerKeys = new Set(data.markers.map(markerBrandCodeKey).filter(Boolean));
     const remoteMarkerKeys = new Set(data.remoteCatalogMarkers.map(markerBrandCodeKey).filter(Boolean));
@@ -922,6 +1008,7 @@
       try {
         saveState();
       } catch (error) {
+        restoreMarkerReferences(markerReferenceChanges);
         data.markers = previousMarkers;
         data.remoteCatalogMarkers = previousRemoteMarkers;
         data.brands = previousBrands;

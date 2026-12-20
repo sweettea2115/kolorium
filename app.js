@@ -2384,6 +2384,8 @@
         if (result.direction === "downloaded") {
           renderBooks();
           renderGallery();
+          renderBrandFilters();
+          renderMarkers();
         }
         elements.profileAuthStatus.textContent = i18n.t("Синхронизация завершена.") +
           " · " + (state.authUser.email || "");
@@ -2660,15 +2662,14 @@
       if (!target) return;
 
       if (target.id === "btn-auth-google") {
-        window.location.assign(window.KoloriumCloud.SUPABASE_BASE +
-          "/auth/v1/authorize?provider=google&redirect_to=" +
-          encodeURIComponent(window.KoloriumCloud.AUTH_REDIRECT_URL));
+        setAuthFeedback(i18n.t("Вход через Google пока недоступен — воспользуйтесь Яндекс ID, входом по Почте с кодом или Гостевым режимом"), false);
       } else if (target.id === "btn-auth-yandex") {
         if (!window.KoloriumCloud.YANDEX_CLIENT_ID) {
           setAuthFeedback(i18n.t("Яндекс ID пока не настроен. Можно продолжить как гость."), false);
         } else {
           window.location.assign("https://" + "oauth.yandex.ru/authorize?response_type=token&client_id=" +
-            encodeURIComponent(window.KoloriumCloud.YANDEX_CLIENT_ID));
+            encodeURIComponent(window.KoloriumCloud.YANDEX_CLIENT_ID) + "&redirect_uri=" +
+            encodeURIComponent(window.KoloriumCloud.AUTH_REDIRECT_URL));
         }
       } else if (target.id === "btn-auth-guest") {
         try {
