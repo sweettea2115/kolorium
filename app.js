@@ -54,6 +54,7 @@
     let selectedOnboardingBrands = [];
     let selectedKitSize = 0;
     let kitTitleManuallyEdited = false;
+    let editingMarkerId = null;
     let currentSharedPages = [];
     let hasCloudError = false;
     let deskWakeLock = null;
@@ -211,10 +212,9 @@
       profileXpLabel: document.getElementById("profile-xp-label"),
       profileLevelProgress: document.getElementById("profile-level-progress"),
       authWelcomeScreen: document.getElementById("auth-welcome-screen"),
+      authLanguageSwitcher: document.getElementById("auth-language-switcher"),
       authEmailForm: document.getElementById("auth-email-form"),
       authEmail: document.getElementById("auth-email"),
-      authEmailCode: document.getElementById("auth-email-code"),
-      authCodeStep: document.getElementById("auth-code-step"),
       authFeedback: document.getElementById("auth-feedback"),
       creativeDaysCount: document.getElementById("creative-days-count"),
       creativeWeekDays: document.getElementById("creative-week-days"),
@@ -284,6 +284,21 @@
       elements.profileAvatar.setAttribute("aria-label", i18n.t("Изменить аватар"));
       document.querySelectorAll("[data-user-avatar]").forEach(function (button) {
         button.setAttribute("aria-pressed", button.dataset.userAvatar === state.userAvatar ? "true" : "false");
+      });
+    }
+
+    function renderAuthLanguageSwitcher() {
+      const labels = { ru: "RU", en: "EN", fr: "FR", de: "DE", es: "ES" };
+      elements.authLanguageSwitcher.innerHTML = "";
+      i18n.languages.forEach(function (language) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "auth-language-pill" + (i18n.currentLang === language ? " active" : "");
+        button.dataset.language = language;
+        button.setAttribute("aria-label", language.toUpperCase());
+        button.setAttribute("aria-pressed", i18n.currentLang === language ? "true" : "false");
+        button.textContent = labels[language];
+        elements.authLanguageSwitcher.appendChild(button);
       });
     }
 
@@ -1994,6 +2009,7 @@
           '<span class="marker-swatch' + (marker.isDry ? " is-dry" : "") + '" style="background-color:' + escapeAttribute(marker.hex) + '" aria-label="Цвет ' + escapeAttribute(marker.hex) + '"></span>' +
           '<div class="marker-info"><div class="marker-code"><span class="marker-code-value"></span><span class="brand-badge"></span></div><div class="marker-name"></div></div>' +
           '<div class="marker-actions">' +
+            '<button class="marker-edit-button" type="button" data-marker-edit="' + escapeAttribute(marker.id) + '" aria-label="' + escapeAttribute(i18n.t("Редактировать маркер")) + '" title="' + escapeAttribute(i18n.t("Редактировать маркер")) + '">✏️</button>' +
             '<button class="marker-toggle' + (marker.inStock ? " stock-on" : "") + '" type="button" data-marker-stock="' + escapeAttribute(marker.id) + '" aria-pressed="' + marker.inStock + '"><span>' + (marker.inStock ? "✓" : "+") + '</span>В наличии</button>' +
             '<button class="marker-toggle' + (marker.isDry ? " dry-on" : "") + '" type="button" data-marker-dry="' + escapeAttribute(marker.id) + '" aria-pressed="' + marker.isDry + '"><span>' + (marker.isDry ? "×" : "⌁") + '</span>Засох</button>' +
           '</div>';
@@ -2183,7 +2199,37 @@
     }
 
     function renderAuthWelcome() {
+      renderAuthLanguageSwitcher();
       elements.authWelcomeScreen.hidden = !!(state.authDismissed || state.authUser);
+    }
+
+    function openMarkerForm(markerId) {
+      const marker = markerId
+        ? state.markers.find(function (item) { return item.id === markerId; })
+        : null;
+      if (markerId && !marker) throw new RangeError("Маркер не найден: " + markerId);
+      editingMarkerId = marker ? marker.id : null;
+      elements.customMarkerBrand.innerHTML = "";
+      state.brands.forEach(function (brand) {
+        const option = document.createElement("option");
+        option.value = brand;
+        option.textContent = brand;
+        elements.customMarkerBrand.appendChild(option);
+      });
+      elements.customMarkerBrand.value = marker ? marker.brand :
+        (activeBrand !== "All" && state.brands.indexOf(activeBrand) !== -1 ? activeBrand : "");
+      elements.customMarkerBrand.disabled = !!marker;
+      elements.customMarkerCode.value = marker ? marker.code : "";
+      elements.customMarkerName.value = marker ? marker.name : "";
+      elements.customMarkerColor.value = marker ? marker.hex : "#D9776C";
+      elements.customMarkerHex.value = marker ? marker.hex : "#D9776C";
+      elements.customMarkerFeedback.textContent = "";
+      document.getElementById("modal-add-marker-title").textContent =
+        i18n.t(marker ? "Редактировать маркер" : "Добавить маркер");
+      document.getElementById("btn-save-marker").textContent =
+        i18n.t(marker ? "Сохранить изменения" : "Добавить");
+      elements.addMarkerModal.hidden = false;
+      elements.customMarkerCode.focus();
     }
 
     function getCurrentThemeWeek() {
@@ -2680,14 +2726,6 @@
           console.error("Could not save guest mode preference.", error);
           setAuthFeedback(i18n.t("Не удалось выполнить вход.") + " " + error.message, true);
         }
-      } else if (target.id === "btn-auth-verify-code") {
-        elements.authFeedback.textContent = "";
-        window.KoloriumCloud.verifyEmailOtp(elements.authEmail.value, elements.authEmailCode.value)
-          .then(finishAuthSession)
-          .catch(function (error) {
-            console.error("Could not verify the email sign-in code.", error);
-            setAuthFeedback(i18n.t("Не удалось выполнить вход.") + " " + error.message, true);
-          });
       } else if (target.id === "btn-auth-sync") {
         if (state.authUser) syncCloudProgress();
         else {
@@ -2950,19 +2988,7 @@
           elements.markerToolbarFeedback.textContent = "Не удалось обновить наличие: " + error.message;
         }
       } else if (target.id === "btn-open-add-marker") {
-        elements.customMarkerBrand.innerHTML = "";
-        state.brands.forEach(function (brand) {
-          const option = document.createElement("option");
-          option.value = brand;
-          option.textContent = brand;
-          elements.customMarkerBrand.appendChild(option);
-        });
-        if (activeBrand !== "All" && state.brands.indexOf(activeBrand) !== -1) {
-          elements.customMarkerBrand.value = activeBrand;
-        }
-        elements.customMarkerFeedback.textContent = "";
-        elements.addMarkerModal.hidden = false;
-        elements.customMarkerCode.focus();
+        openMarkerForm();
       } else if (target.id === "tab-catalog" || target.id === "tab-custom") {
         const catalogActive = target.id === "tab-catalog";
         document.getElementById("panel-catalog").hidden = !catalogActive;
@@ -3127,6 +3153,13 @@
         renderMarkers();
       } else if (target.hasAttribute("data-page-number")) {
         openPageDetail(target.dataset.pageNumber);
+      } else if (target.hasAttribute("data-marker-edit")) {
+        try {
+          openMarkerForm(target.dataset.markerEdit);
+        } catch (error) {
+          console.error("Could not open the marker editor.", error);
+          elements.markerToolbarFeedback.textContent = error.message;
+        }
       } else if (target.hasAttribute("data-marker-stock")) {
         db.toggleMarkerStock(target.dataset.markerStock);
         state = db.getState();
@@ -3261,16 +3294,14 @@
     elements.authEmailForm.addEventListener("submit", async function (event) {
       event.preventDefault();
       if (!elements.authEmailForm.reportValidity()) return;
-      const sendButton = document.getElementById("btn-auth-send-code");
+      const sendButton = document.getElementById("btn-auth-send-link");
       sendButton.disabled = true;
       setAuthFeedback("", false);
       try {
-        await window.KoloriumCloud.sendEmailOtp(elements.authEmail.value);
-        elements.authCodeStep.hidden = false;
-        elements.authEmailCode.focus();
-        setAuthFeedback(i18n.t("Код отправлен на почту. Проверь входящие и спам."), false);
+        await window.KoloriumCloud.sendEmailMagicLink(elements.authEmail.value);
+        setAuthFeedback(i18n.t("Мы отправили ссылку для входа на вашу почту — откройте письмо и нажмите «Sign in»"), false);
       } catch (error) {
-        console.error("Could not send the email sign-in code.", error);
+        console.error("Could not send the email sign-in link.", error);
         setAuthFeedback(i18n.t("Не удалось выполнить вход.") + " " + error.message, true);
       } finally {
         sendButton.disabled = false;
@@ -3294,21 +3325,27 @@
       event.preventDefault();
       if (!event.currentTarget.reportValidity()) return;
       try {
-        db.addCustomMarker({
-          brand: elements.customMarkerBrand.value,
+        const markerData = {
           code: elements.customMarkerCode.value,
           name: elements.customMarkerName.value,
           hex: elements.customMarkerHex.value
-        });
+        };
+        if (editingMarkerId) db.updateMarker(editingMarkerId, markerData);
+        else db.addCustomMarker(Object.assign({ brand: elements.customMarkerBrand.value }, markerData));
+        const wasEditing = !!editingMarkerId;
+        editingMarkerId = null;
         state = db.getState();
         event.currentTarget.reset();
+        elements.customMarkerBrand.disabled = false;
         elements.customMarkerColor.value = "#D9776C";
         elements.customMarkerHex.value = "#D9776C";
+        document.getElementById("modal-add-marker-title").textContent = i18n.t("Добавить маркер");
+        document.getElementById("btn-save-marker").textContent = i18n.t("Добавить");
         closeModal(elements.addMarkerModal);
         renderBrandFilters();
         renderMarkers();
         renderProfile();
-        elements.markerToolbarFeedback.textContent = "Свой маркер добавлен.";
+        elements.markerToolbarFeedback.textContent = i18n.t(wasEditing ? "Маркер сохранён." : "Свой маркер добавлен.");
       } catch (error) {
         console.error("Не удалось добавить собственный маркер.", error);
         elements.customMarkerFeedback.textContent = error.message;
@@ -3585,6 +3622,7 @@
       renderBooks();
       renderBrandFilters();
       renderMarkers();
+      renderAuthLanguageSwitcher();
       renderProfile();
       if (activeGalleryView === "community") renderCommunityPosts(communityPosts);
       else renderGallery();

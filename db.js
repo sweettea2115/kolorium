@@ -358,26 +358,7 @@
         isDry: false
       };
     })),
-    books: [{
-      id: "book-disney-hm",
-      catalogId: "catalog-1",
-      series: "Disney Hachette",
-      seriesIntl: "Disney Hachette",
-      title: "Герои и злодеи Дисней (Héros & Méchants)",
-      titleRu: "Герои и злодеи Дисней",
-      titleIntl: "Héros & Méchants",
-      totalPages: 100,
-      coverGradient: "linear-gradient(135deg, #D9776C 0%, #8E54E9 100%)",
-      coverUrl: "",
-      customCoverDataUrl: "",
-      pages: (function () {
-        const pages = {};
-        for (let page = 1; page <= 35; page += 1) pages[String(page)] = { status: "none" };
-        pages["1"].colorCodes = colorCodes.map(function (item) { return Object.assign({}, item); });
-          pages["39-40"] = { status: "none", colorCodes: colorCodes.map(function (item) { return Object.assign({}, item); }) };
-        return pages;
-      })()
-    }]
+    books: []
   };
 
   let state;
@@ -1801,6 +1782,36 @@
     return marker;
   }
 
+  function updateMarker(markerId, markerData) {
+    const marker = getState().markers.find(function (item) { return item.id === markerId; });
+    if (!marker) throw new RangeError("Маркер не найден: " + markerId);
+    const data = markerData || {};
+    const code = String(data.code || "").trim();
+    const name = String(data.name || "").trim();
+    const hex = String(data.hex || "").trim().toUpperCase();
+    if (!code || code.length > 40 || !name || name.length > 80 || !/^#[0-9A-F]{6}$/.test(hex)) {
+      throw new TypeError("Укажите код, название и корректный HEX-цвет маркера.");
+    }
+    const duplicate = getState().markers.some(function (item) {
+      return item.id !== marker.id && item.brand === marker.brand &&
+        item.code.toLocaleLowerCase() === code.toLocaleLowerCase();
+    });
+    if (duplicate) throw new TypeError("Маркер с таким кодом уже есть у этого бренда.");
+
+    const previous = { code: marker.code, name: marker.name, nameEn: marker.nameEn, hex: marker.hex };
+    marker.code = code;
+    marker.name = name;
+    marker.nameEn = name;
+    marker.hex = hex;
+    try {
+      saveState();
+    } catch (error) {
+      Object.assign(marker, previous);
+      throw error;
+    }
+    return marker;
+  }
+
   function getPage(bookId, pageNumber) {
     const book = getState().books.find(function (item) { return item.id === bookId; });
     if (!book) throw new RangeError("Книга не найдена: " + bookId);
@@ -2041,6 +2052,7 @@
     toggleMarkerDry: toggleMarkerDry,
     setMarkersInStockByBrand: setMarkersInStockByBrand,
     addCustomMarker: addCustomMarker,
+    updateMarker: updateMarker,
     setPageStatus: setPageStatus,
     addPageSymbol: addPageSymbol,
     setPageSymbolOverride: setPageSymbolOverride,

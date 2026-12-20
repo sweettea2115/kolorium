@@ -99,7 +99,7 @@
     }
   }
 
-  function sendEmailOtp(email) {
+  function sendEmailMagicLink(email) {
     const address = String(email || "").trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
       return Promise.reject(new TypeError("Enter a valid email address."));
@@ -108,20 +108,6 @@
       method: "POST",
       body: JSON.stringify({ email: address, create_user: true })
     });
-  }
-
-  async function verifyEmailOtp(email, token) {
-    const address = String(email || "").trim();
-    const code = String(token || "").trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || !/^\d{6}$/.test(code)) {
-      throw new TypeError("Enter a valid email address and six-digit code.");
-    }
-    const session = await authRequest("verify", {
-      method: "POST",
-      body: JSON.stringify({ email: address, token: code, type: "email" })
-    });
-    saveAuthSession(session);
-    return session;
   }
 
   async function getAuthUser(accessToken) {
@@ -557,8 +543,7 @@
     YANDEX_CLIENT_ID: YANDEX_CLIENT_ID,
     AUTH_REDIRECT_URL: AUTH_REDIRECT_URL,
     BOOSTY_URL: BOOSTY_URL,
-    sendEmailOtp: sendEmailOtp,
-    verifyEmailOtp: verifyEmailOtp,
+    sendEmailMagicLink: sendEmailMagicLink,
     getExistingAuthUser: getExistingAuthUser,
     completeOAuthCallback: completeOAuthCallback,
     clearAuthSession: clearAuthSession,

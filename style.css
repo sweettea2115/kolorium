@@ -178,6 +178,7 @@ h2 { margin-bottom: 0; font-family: Georgia, serif; font-size: 20px; letter-spac
 .brand-badge { overflow: hidden; max-width: 88px; padding: 3px 6px; border-radius: 5px; background: var(--bg-subtle); color: var(--text-secondary); font-size: 9px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
 .marker-name { overflow: hidden; color: var(--text-secondary); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .marker-actions { display: flex; flex: 0 0 auto; gap: 5px; }
+.marker-edit-button { display: inline-grid; width: 36px; min-width: 36px; height: 38px; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 10px; background: white; cursor: pointer; font-size: 15px; }
 .marker-toggle { min-width: 52px; min-height: 42px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 10px; background: white; color: var(--text-secondary); cursor: pointer; font-size: 9px; line-height: 1.2; transition: all .18s ease; }
 .marker-toggle span { display: block; margin-bottom: 2px; font-size: 13px; }
 .marker-toggle.stock-on { border-color: rgba(104,163,119,.35); background: #eef6ef; color: #477954; }
@@ -445,6 +446,9 @@ h2 { margin-bottom: 0; font-family: Georgia, serif; font-size: 20px; letter-spac
 .auth-welcome-screen { position: fixed; z-index: 1000; inset: 0; display: grid; overflow-y: auto; place-items: center; padding: 22px; background: #f8f4ec; }
 .auth-welcome-screen[hidden] { display: none; }
 .auth-welcome-card { width: min(100%, 410px); padding: 30px 24px 23px; border: 1px solid #e9dfd1; border-radius: 25px; background: #fffdf9; box-shadow: 0 18px 60px rgba(74,58,43,.12); text-align: center; }
+.auth-language-switcher { display: flex; justify-content: center; gap: 6px; margin: -8px 0 17px; }
+.auth-language-pill { min-width: 38px; min-height: 30px; padding: 0 8px; border: 1px solid var(--border); border-radius: 18px; background: white; color: var(--text-secondary); cursor: pointer; font-size: 10px; font-weight: 750; }
+.auth-language-pill.active { border-color: var(--text-primary); background: var(--text-primary); color: white; }
 .auth-welcome-mark { display: grid; width: 58px; height: 58px; margin: 0 auto 15px; place-items: center; border-radius: 19px; background: #f8e9df; color: #c76e5d; font-size: 28px; }
 .auth-welcome-card .eyebrow { margin-bottom: 7px; color: #b87d66; }
 .auth-welcome-card h1 { margin: 0; font-family: Georgia,serif; font-size: 27px; line-height: 1.15; }
@@ -454,7 +458,6 @@ h2 { margin-bottom: 0; font-family: Georgia, serif; font-size: 20px; letter-spac
 .auth-email-form .form-label { margin-bottom: 6px; }
 .auth-email-form input { min-height: 43px; margin: 0 0 9px; }
 .auth-email-form .primary-button { width: 100%; }
-#auth-code-step { display: grid; margin-top: 13px; }
 .auth-feedback { min-height: 17px; margin: 10px 0 0; color: var(--text-secondary); font-size: 11px; line-height: 1.4; }
 .auth-feedback[data-error="true"] { color: var(--status-dry); }
 .auth-guest-button { margin-top: 5px; border-color: transparent; background: #f3eee6; }
