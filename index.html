@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#D9776C">
+  <meta name="description" content="Каталог раскрасок и подбор маркеров для творчества.">
+  <title>Колориум — Подбор маркеров и каталог раскрасок</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="style.css">
+  <script async id="telegram-webapp-sdk" src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="./i18n.js" defer></script>
+  <script src="db.js" defer></script>
+  <script src="./cloud.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div id="app-shell">
+    <header id="app-header">
+      <button id="btn-back" class="icon-button back-button" type="button" aria-label="Назад" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h11"/></svg>
+      </button>
+      <a class="brand-lockup" href="#" data-home aria-label="Колориум — главная">
+        <svg class="brand-icon" viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M7 11.5A3.5 3.5 0 0 1 10.5 8H23v29H10.5A3.5 3.5 0 0 0 7 40.5v-29Z" fill="#F2ECE1" stroke="currentColor" stroke-width="2"/>
+          <path d="M41 11.5A3.5 3.5 0 0 0 37.5 8H25v29h12.5a3.5 3.5 0 0 1 3.5 3.5v-29Z" fill="#fff" stroke="currentColor" stroke-width="2"/>
+          <circle cx="13" cy="17" r="2" fill="#D9776C"/><circle cx="19" cy="22" r="2" fill="#E5A94C"/>
+          <circle cx="32" cy="16" r="2" fill="#68A377"/><circle cx="36" cy="23" r="2" fill="#8E54E9"/>
+        </svg>
+        <span class="brand-copy">
+          <span class="brand-title">Колориум</span>
+          <span id="header-subtitle" class="header-subtitle">Твоя творческая коллекция</span>
+        </span>
+      </a>
+    </header>
+
+    <main id="view-container">
+      <section id="view-books" class="view-section active" data-view="books" aria-label="Книги">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">ТВОЯ БИБЛИОТЕКА</p>
+            <h1>Книги</h1>
+          </div>
+          <button id="btn-open-add-book" class="primary-button add-book-button" type="button">
+            <span aria-hidden="true">+</span> Добавить том
+          </button>
+        </div>
+        <div id="books-list" class="books-list" aria-live="polite"></div>
+        <section id="book-detail-view" class="book-detail" hidden>
+          <div class="detail-heading">
+            <div class="detail-book-identity">
+              <div id="detail-book-cover" class="book-cover detail-book-cover" aria-hidden="true"></div>
+              <div class="detail-book-copy">
+                <p class="eyebrow">МОЯ РАСКРАСКА</p>
+                <h2 id="detail-book-title"></h2>
+                <button id="btn-upload-book-cover" class="secondary-button book-cover-upload" type="button">Обложка</button>
+                <input id="book-cover-file" type="file" accept="image/*" capture="environment" hidden>
+                <p id="book-cover-feedback" class="book-cover-feedback" role="status" aria-live="polite"></p>
+              </div>
+            </div>
+            <div id="detail-progress-label" class="detail-progress-label"></div>
+          </div>
+          <div class="progress-track detail-progress-track"><span id="detail-progress-bar"></span></div>
+          <p class="grid-hint">Нажми на страницу, чтобы отметить прогресс</p>
+          <div id="pages-grid" class="pages-grid"></div>
+        </section>
+        <section id="page-detail-view" class="page-detail" hidden>
+          <div class="page-header-card">
+            <div>
+              <p class="eyebrow">РАСКРАСКА</p>
+              <h2 id="page-detail-title"></h2>
+            </div>
+            <div class="page-header-controls">
+              <div id="page-timer-pill" class="page-timer-pill">
+                <span id="page-timer-display">00:00:00</span>
+                <button id="btn-page-timer" type="button" aria-pressed="false">Старт</button>
+              </div>
+              <label class="status-selector-label" for="page-status-select">Статус</label>
+              <select id="page-status-select" class="status-selector">
+                <option value="none">Не начата</option>
+                <option value="in_progress">В процессе</option>
+                <option value="done">Готово</option>
+              </select>
+            </div>
+          </div>
+          <p id="page-timer-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+          <div class="page-action-toolbar">
+            <button id="btn-open-add-symbol" class="primary-button" type="button">+ Добавить символ</button>
+            <button id="btn-open-eyedropper-page" class="secondary-button" type="button">Пипетка с фото</button>
+            <button id="btn-export-page-code" class="secondary-button" type="button">Поделиться кодом</button>
+            <button id="btn-import-page-code" class="secondary-button" type="button">Вставить код</button>
+            <button id="btn-open-scan-strip" class="secondary-button" type="button">Сканер кодов по фото</button>
+            <button id="btn-publish-page" class="secondary-button" type="button">Опубликовать в общую базу (+1 к Про)</button>
+            <button id="btn-fetch-shared-codes" class="secondary-button" type="button">Найти общие коды</button>
+            <button id="btn-desk-mode" class="secondary-button" type="button" aria-pressed="false">Экран не гаснет</button>
+            <button id="btn-page-checklist" class="secondary-button" type="button">Список для страницы</button>
+            <button id="btn-seed-demo-codes" class="secondary-button" type="button" hidden>Загрузить готовый код</button>
+          </div>
+          <p class="helper-text">Прогресс и награды сохраняются на устройстве; общая библиотека синхронизируется при наличии сети.</p>
+          <p id="desk-mode-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+          <p id="page-code-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+          <p id="publish-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+          <div id="shared-pages-list" class="shared-pages-list" aria-live="polite"></div>
+          <div id="page-codes-list" class="page-codes-list" aria-live="polite"></div>
+        </section>
+      </section>
+
+      <section id="view-markers" class="view-section" data-view="markers" aria-label="Маркеры" hidden>
+        <div class="section-heading">
+          <div><p class="eyebrow">ТВОЯ ПАЛИТРА</p><h1>Маркеры</h1></div>
+          <span id="marker-count" class="count-badge"></span>
+        </div>
+        <div id="brand-filters" class="brand-filters" aria-label="Фильтр по бренду"></div>
+        <label class="search-field">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+          <input id="marker-search" type="search" placeholder="Код или название цвета" autocomplete="off">
+        </label>
+        <label class="checkbox-row">
+          <input id="filter-instock" type="checkbox">
+          <span class="custom-checkbox" aria-hidden="true"></span>
+          Только в наличии
+        </label>
+        <div class="marker-toolbar">
+          <button id="btn-select-all-brand" class="secondary-button" type="button">Выбрать весь бренд</button>
+          <button id="btn-open-add-marker" class="primary-button" type="button">+ Свой маркер</button>
+          <button id="btn-open-eyedropper" class="secondary-button" type="button">Пипетка с фото</button>
+        </div>
+        <p id="marker-toolbar-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+        <div id="markers-list" class="markers-list" aria-live="polite"></div>
+      </section>
+
+      <section id="view-gallery" class="view-section" data-view="gallery" aria-label="Галерея" hidden>
+        <div class="section-heading">
+          <div><p class="eyebrow">ТВОИ ШЕДЕВРЫ</p><h1>Галерея</h1></div>
+          <button id="btn-open-add-work" class="primary-button" type="button"><span aria-hidden="true">+</span> Добавить работу</button>
+        </div>
+        <div class="gallery-tabs" role="tablist" aria-label="Раздел галереи">
+          <button id="btn-gallery-personal" class="gallery-tab active" type="button" role="tab" aria-selected="true" data-gallery-view="personal">Мои работы</button>
+          <button id="btn-gallery-community" class="gallery-tab" type="button" role="tab" aria-selected="false" data-gallery-view="community">Лента сообщества</button>
+        </div>
+        <section id="community-feed-panel" class="community-feed-panel" hidden>
+          <div class="community-feed-actions">
+            <button id="btn-open-community-composer" class="primary-button" type="button">+ Выложить работу в ленту</button>
+            <button id="btn-refresh-community" class="secondary-button" type="button">Обновить</button>
+          </div>
+          <p id="community-feed-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+          <div id="community-feed-list" class="community-feed-list" aria-live="polite"></div>
+        </section>
+        <div id="personal-gallery-panel">
+        <div id="gallery-empty" class="empty-card gallery-empty">
+          <div class="empty-illustration" aria-hidden="true">🎨</div>
+          <h2>Здесь появятся твои работы</h2>
+          <p>Завершённые раскраски будут собираться в одном красивом месте.</p>
+          <div class="gallery-stats"><span><strong id="gallery-done-count">0</strong> готовых страниц</span><span>Творчество без границ</span></div>
+        </div>
+        <div id="gallery-grid" class="gallery-grid" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section id="view-profile" class="view-section" data-view="profile" aria-label="Профиль" hidden>
+        <div class="section-heading"><div><p class="eyebrow">МОЯ КОЛЛЕКЦИЯ</p><h1>Профиль</h1></div></div>
+        <div id="profile-language-switcher" class="language-switcher" aria-label="Язык"></div>
+        <section class="kits-card" aria-labelledby="owned-kits-title">
+          <div class="kits-card-heading"><div><h2 id="owned-kits-title">Мои наборы</h2><p>Бренды маркеров и карандашей, которые у тебя есть</p></div>
+            <button id="btn-open-add-kit" class="secondary-button" type="button">+ Новый набор</button></div>
+          <div id="owned-kits-list" class="owned-kits-list"></div>
+          <button id="btn-open-onboarding" class="text-button" type="button">Изменить стартовую коллекцию</button>
+        </section>
+        <aside id="cloud-profile-notice" class="cloud-notice cloud-profile-notice" hidden></aside>
+        <div class="profile-card">
+          <div class="profile-avatar" aria-hidden="true">К</div>
+          <div class="profile-name-editor">
+            <h2>Моя палитра</h2>
+            <p>Маркеры и их состояние</p>
+            <label for="profile-author-name">Имя автора</label>
+            <div class="profile-author-actions">
+              <input id="profile-author-name" type="text" maxlength="80" autocomplete="nickname" placeholder="Имя в ленте">
+              <button id="btn-save-author-name" class="secondary-button" type="button">Сохранить</button>
+            </div>
+            <p id="profile-author-feedback" class="profile-author-feedback" role="status" aria-live="polite"></p>
+          </div>
+          <div class="profile-level">
+            <div class="profile-level-heading">
+              <div><h2 id="profile-level-heading">Уровень художника</h2><strong id="profile-rank-label"></strong></div>
+              <span id="profile-xp-label" class="profile-xp-label"></span>
+            </div>
+            <div class="progress-track profile-level-track" role="progressbar" aria-label="Опыт до следующего уровня" aria-valuemin="0" aria-valuemax="100">
+              <span id="profile-level-progress"></span>
+            </div>
+          </div>
+        </div>
+        <section id="profile-pro-card" class="profile-pro-card" aria-live="polite">
+          <div class="profile-pro-heading">
+            <div><p class="eyebrow">KOLORIUM PRO</p><h2 id="profile-pro-title"></h2></div>
+            <span id="profile-pro-icon" aria-hidden="true">✦</span>
+          </div>
+          <p id="profile-pro-copy"></p>
+          <div id="profile-pro-progress-track" class="progress-track profile-pro-track" role="progressbar" aria-valuemin="0" aria-valuemax="365">
+            <span id="profile-pro-progress"></span>
+          </div>
+          <button id="btn-profile-pro" class="primary-button" type="button"></button>
+        </section>
+        <div class="stats-grid">
+          <div class="stat-card"><span class="stat-icon total-icon">✦</span><strong id="stat-total">0</strong><span>Всего маркеров</span></div>
+          <div class="stat-card"><span class="stat-icon stock-icon">✓</span><strong id="stat-instock">0</strong><span>В наличии</span></div>
+          <div class="stat-card"><span class="stat-icon dry-icon">⌁</span><strong id="stat-dry">0</strong><span>Засохло</span></div>
+        </div>
+        <section class="achievements-card" aria-labelledby="achievements-title">
+          <div class="achievement-heading"><h2 id="achievements-title">Достижения</h2><strong id="achievement-progress">0 / 20</strong></div>
+          <div id="achievement-grid" class="achievement-grid"></div>
+        </section>
+        <section class="top-markers-card" aria-labelledby="top-markers-title">
+          <h2 id="top-markers-title">Топ-5 ходовых маркеров</h2>
+          <div id="top-markers-list" class="top-markers-list"></div>
+          <p class="total-coloring-time"><span>Общее время раскрашивания</span><strong id="total-coloring-time">0 ч 0 мин</strong></p>
+        </section>
+        <section class="reward-card" aria-labelledby="reward-title">
+          <div class="reward-heading"><strong id="reward-title">Бонус за вклад</strong><span id="reward-count">0 / 5</span></div>
+          <p id="reward-copy">0 / 5 страниц до бесплатного месяца Колориум Про</p>
+          <div class="progress-track reward-track"><span id="reward-progress"></span></div>
+          <button id="btn-claim-contribution-pro" class="secondary-button" type="button" hidden>Получить награду за вклад</button>
+          <p id="reward-claim-hint" class="inline-feedback" hidden></p>
+          <p id="pro-status" class="pro-status"></p>
+        </section>
+        <div class="settings-card">
+          <div><strong>Демо-данные</strong><p>Вернуть начальную коллекцию</p></div>
+          <button id="btn-reset-db" class="secondary-button" type="button">Сбросить</button>
+        </div>
+        <div class="backup-card">
+          <div class="backup-copy"><strong>Резервная копия</strong><span>Сохрани или восстанови книги, маркеры и работы в офлайн-режиме.</span></div>
+          <div class="backup-actions">
+            <button id="btn-export-backup" class="secondary-button" type="button">Скачать резервную копию (.json)</button>
+            <button id="btn-import-backup" class="secondary-button" type="button">Восстановить из файла</button>
+            <input id="backup-file-input" type="file" accept=".json,application/json" hidden>
+          </div>
+        </div>
+        <p id="backup-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+        <p id="reset-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+        <button id="btn-open-privacy" class="privacy-link" type="button">Политика конфиденциальности и правила</button>
+      </section>
+    </main>
+
+    <nav id="bottom-nav" aria-label="Основная навигация">
+      <button class="nav-button active" type="button" data-tab="books" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 6v15M8 7h8M8 11h7"/></svg><span>Книги</span>
+      </button>
+      <button class="nav-button" type="button" data-tab="markers">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 4 6 6-9.5 9.5a2.1 2.1 0 0 1-3 0l-3-3A2.1 2.1 0 0 1 4.5 13L14 4Z"/><path d="m12 6 6 6M4 21h16"/></svg><span>Маркеры</span>
+      </button>
+      <button class="nav-button" type="button" data-tab="gallery">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><span>Галерея</span>
+      </button>
+      <button class="nav-button" type="button" data-tab="profile">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21a7 7 0 0 1 14 0"/></svg><span>Профиль</span>
+      </button>
+    </nav>
+    <div id="cloud-notice" class="cloud-notice cloud-toast" role="status" aria-live="polite" hidden>
+      <span id="cloud-notice-message"></span>
+      <button id="btn-close-toast" class="toast-close" type="button" aria-label="Закрыть">×</button>
+    </div>
+    <p id="achievement-toast" class="achievement-toast" role="status" aria-live="polite" hidden></p>
+
+    <div id="modal-eyedropper" class="modal-backdrop" hidden>
+      <section class="modal-card eyedropper-modal-card" role="dialog" aria-modal="true" aria-labelledby="eyedropper-title">
+        <div class="modal-heading"><div><p class="eyebrow">ПОДБОР ЦВЕТА</p><h2 id="eyedropper-title">Пипетка с фото</h2></div>
+          <button class="icon-button" type="button" data-modal-close aria-label="Закрыть">×</button></div>
+        <label class="form-label" for="eyedropper-file">Фото-образец</label>
+        <input id="eyedropper-file" type="file" accept="image/*">
+        <canvas id="eyedropper-canvas" aria-label="Нажми на фото, чтобы считать цвет"></canvas>
+        <div class="eyedropper-sample"><span id="eyedropper-swatch"></span><strong id="eyedropper-hex">#------</strong></div>
+        <label class="form-label" for="eyedropper-target-book">Добавить на страницу</label>
+        <div class="eyedropper-target">
+          <select id="eyedropper-target-book"></select>
+          <input id="eyedropper-target-page" type="number" min="1" max="300" aria-label="Номер страницы">
+        </div>
+        <p id="eyedropper-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+        <div id="eyedropper-matches" class="eyedropper-matches" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <div id="modal-community-post" class="modal-backdrop" hidden>
+      <section class="modal-card community-composer-card" role="dialog" aria-modal="true" aria-labelledby="community-composer-title">
+        <div class="modal-heading"><div><p class="eyebrow">СООБЩЕСТВО</p><h2 id="community-composer-title">Выложить работу</h2></div>
+          <button class="icon-button" type="button" data-modal-close aria-label="Закрыть">×</button></div>
+        <form id="form-community-post">
+          <label class="form-label" for="community-author-name">Имя автора</label>
+          <input id="community-author-name" type="text" maxlength="80" required>
+          <label class="form-label" for="community-book">Книга</label>
+          <select id="community-book" required></select>
+          <label class="form-label" for="community-page">Номер страницы</label>
+          <input id="community-page" type="number" min="1" max="300" required>
+          <label class="form-label" for="community-markers">Маркеры</label>
+          <input id="community-markers" type="text" maxlength="400" placeholder="Ohuhu Y02, Posca PC-3M">
+          <label class="form-label" for="community-caption">Подпись</label>
+          <textarea id="community-caption" rows="3" maxlength="500"></textarea>
+          <label class="form-label" for="community-photo-file">Фотография работы</label>
+          <input id="community-photo-file" type="file" accept="image/*">
+          <img id="community-photo-preview" class="community-photo-preview" alt="" hidden>
+          <p id="community-post-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+          <div class="modal-actions">
+            <button class="secondary-button" type="button" data-modal-close>Отмена</button>
+            <button id="btn-submit-community-post" class="primary-button" type="submit">Опубликовать</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div id="modal-post-comments" class="modal-backdrop" hidden>
+      <section class="modal-card post-comments-card" role="dialog" aria-modal="true" aria-labelledby="post-comments-title">
+        <div class="modal-heading"><div><p class="eyebrow">СООБЩЕСТВО</p><h2 id="post-comments-title">Комментарии</h2></div>
+          <button class="icon-button" type="button" data-modal-close aria-label="Закрыть">×</button></div>
+        <div id="post-comments-list" class="post-comments-list" aria-live="polite"></div>
+        <form id="form-post-comment">
+          <label class="form-label" for="comment-author-name">Имя автора</label>
+          <input id="comment-author-name" type="text" maxlength="80" required>
+          <label class="form-label" for="comment-body">Комментарий</label>
+          <textarea id="comment-body" rows="3" maxlength="500" required></textarea>
+          <p id="post-comment-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+          <div class="modal-actions"><button class="primary-button" type="submit">Отправить</button></div>
+        </form>
+      </section>
+    </div>
+
+    <div id="modal-add-book" class="modal-backdrop" hidden>
+      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-heading"><div><p class="eyebrow">НОВАЯ РАСКРАСКА</p><h2 id="modal-title">Добавить том</h2></div>
+          <button class="icon-button" type="button" data-modal-close aria-label="Закрыть">×</button></div>
+        <div class="book-picker-tabs" role="tablist" aria-label="Способ добавления книги">
+          <button class="picker-tab active" id="tab-catalog" type="button" role="tab" aria-selected="true" aria-controls="panel-catalog">Каталог</button>
+          <button class="picker-tab" id="tab-custom" type="button" role="tab" aria-selected="false" aria-controls="panel-custom">Свой том</button>
+        </div>
+        <section id="panel-catalog" class="picker-panel" role="tabpanel" aria-labelledby="tab-catalog">
+          <label class="search-field catalog-search">
+            <input id="catalog-search" type="search" placeholder="Поиск по названию" autocomplete="off">
+          </label>
+          <div id="catalog-series-filters" class="catalog-series-filters" aria-label="Серия книг"></div>
+          <div id="catalog-book-list" class="catalog-book-list" aria-live="polite"></div>
+          <p id="catalog-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+        </section>
+        <section id="panel-custom" class="picker-panel" role="tabpanel" aria-labelledby="tab-custom" hidden>
+          <form id="form-add-book">
+            <label class="form-label" for="book-title">Название книги</label>
+            <input id="book-title" name="title" type="text" maxlength="120" placeholder="Например, Волшебный лес" required>
+            <label class="form-label" for="book-pages">Количество страниц</label>
+            <input id="book-pages" name="pages" type="number" min="1" max="300" value="100" required>
+            <div class="modal-actions">
+              <button class="secondary-button" type="button" data-modal-close>Отмена</button>
+              <button class="primary-button" type="submit">Сохранить</button>
+            </div>
+          </form>
+        </section>
+      </section>
+    </div>
+
+    <div id="modal-onboarding" class="modal-backdrop" hidden>
+      <section class="modal-card onboarding-modal-card" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+        <div class="modal-heading"><div><p class="eyebrow">KOLORIUM</p><h2 id="onboarding-title">Начнём с твоего набора</h2></div>
+          <button class="icon-button" type="button" data-modal-close aria-label="Закрыть">×</button></div>
+        <section id="onboarding-step-language">
+          <p>Выбери язык приложения</p>
+          <div id="onboarding-language-switcher" class="language-switcher"></div>
+          <div class="modal-actions"><button id="btn-onboarding-next" class="primary-button" type="button">Продолжить</button></div>
+        </section>
+        <section id="onboarding-step-kits" hidden>
+          <p>Какие маркеры или карандаши у тебя уже есть?</p>
+          <div id="onboarding-brand-cards" class="onboarding-brand-cards"></div>
+          <p id="onboarding-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+          <div class="modal-actions">
+            <button id="btn-onboarding-back" class="secondary-button" type="button">Назад</button>
+            <button id="btn-onboarding-done" class="primary-button" type="button">Готово</button>
+          </div>
+        </section>
+      </section>
+    </div>
+
+    <div id="modal-add-kit" class="modal-backdrop" hidden>
+      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-add-kit-title">
+        <div class="modal-heading"><div><p class="eyebrow">МОЯ ПАЛИТРА</p><h2 id="modal-add-kit-title">Добавить набор</h2></div>
+          <button class="icon-button" type="button" data-modal-close aria-label="Закрыть">×</button></div>
+        <form id="form-add-kit">
+          <label class="form-label" for="kit-brand-select">Бренд набора</label>
+          <select id="kit-brand-select"></select>
+          <label class="form-label" for="kit-custom-brand">Или свой бренд</label>
+          <input id="kit-custom-brand" type="text" maxlength="60" placeholder="Название бренда">
+          <p id="kit-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+          <div class="modal-actions">
+            <button class="secondary-button" type="button" data-modal-close>Отмена</button>
+            <button class="primary-button" type="submit">Добавить набор</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div id="modal-add-marker" class="modal-backdrop" hidden>
+      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-add-marker-title">
+        <div class="modal-heading"><div><p class="eyebrow">МОЯ ПАЛИТРА</p><h2 id="modal-add-marker-title">Добавить маркер</h2></div>
+          <button class="icon-button" type="button" data-modal-close aria-label="Закрыть">×</button></div>
+        <form id="form-add-marker">
+          <label class="form-label" for="custom-marker-brand">Бренд</label>
+          <select id="custom-marker-brand" required></select>
+          <label class="form-label" for="custom-marker-code">Код</label>
+          <input id="custom-marker-code" type="text" maxlength="40" required>
+          <label class="form-label" for="custom-marker-name">Название цвета</label>
+          <input id="custom-marker-name" type="text" maxlength="80" required>
+          <label class="form-label" for="custom-marker-hex">HEX-цвет</label>
+          <div class="color-input-row">
+            <input id="custom-marker-color" type="color" value="#D9776C" aria-label="Выбрать цвет маркера">
+            <input id="custom-marker-hex" type="text" value="#D9776C" pattern="#[0-9a-fA-F]{6}" maxlength="7" required>
+          </div>
+          <p id="custom-marker-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+          <div class="modal-actions">
+            <button class="secondary-button" type="button" data-modal-close>Отмена</button>
+            <button class="primary-button" type="submit">Добавить</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div id="modal-add-symbol" class="modal-backdrop" hidden>
+      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-symbol-title">
+        <div class="modal-heading"><div><p class="eyebrow">ПАЛИТРА СТРАНИЦЫ</p><h2 id="modal-symbol-title">Добавить символ</h2></div>
+          <button class="icon-button" type="button" data-modal-close aria-label="Закрыть">×</button></div>
+        <form id="form-add-symbol">
+          <label class="form-label" for="symbol-input">Символ</label>
+          <input id="symbol-input" type="text" maxlength="12" placeholder="Например, Ω" required>
+          <div class="symbol-chips" aria-label="Быстрый выбор символа">
+            <button type="button" data-symbol-chip="Ω">Ω</button><button type="button" data-symbol-chip="Φ">Φ</button>
+            <button type="button" data-symbol-chip="Σ">Σ</button><button type="button" data-symbol-chip="ϟ">ϟ</button>
+            <button type="button" data-symbol-chip="ø">ø</button><button type="button" data-symbol-chip="Δ">Δ</button>
+            <button type="button" data-symbol-chip="★">★</button><button type="button" data-symbol-chip="✦">✦</button>
+          </div>
+          <label class="form-label" for="symbol-color">Цвет из книги</label>
+          <div class="color-input-row">
+            <input id="symbol-color" type="color" value="#D9776C" aria-label="Выбрать цвет">
+            <input id="symbol-hex" type="text" value="#D9776C" pattern="#[0-9a-fA-F]{6}" maxlength="7" aria-label="HEX-код цвета" required>
+          </div>
+          <div class="modal-actions">
+            <button class="secondary-button" type="button" data-modal-close>Отмена</button>
+            <button class="primary-button" type="submit">Добавить</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div id="modal-add-work" class="modal-backdrop" hidden>
+      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-work-title">
+        <div class="modal-heading"><div><p class="eyebrow">НОВАЯ РАБОТА</p><h2 id="modal-work-title">Добавить в галерею</h2></div>
+          <button class="icon-button" type="button" data-modal-close aria-label="Закрыть">×</button></div>
+        <form id="form-add-work">
+          <label class="form-label" for="work-book">Книга</label>
+          <select id="work-book" required></select>
+          <label class="form-label" for="work-page">Номер страницы</label>
+          <input id="work-page" type="number" min="1" max="300" required>
+          <label class="form-label" for="work-time">Время</label>
+          <input id="work-time" type="text" maxlength="80" placeholder="Например: 3 ч 20 мин">
+          <label class="form-label" for="work-note">Заметка</label>
+          <textarea id="work-note" rows="3" maxlength="500"></textarea>
+          <label class="form-label" for="work-photo">Фотография</label>
+          <input id="work-photo" type="file" accept="image/*" required>
+          <p id="work-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+          <div class="modal-actions">
+            <button class="secondary-button" type="button" data-modal-close>Отмена</button>
+            <button class="primary-button" type="submit">Сохранить</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div id="modal-import-code" class="modal-backdrop" hidden>
+      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-import-code-title">
+        <div class="modal-heading"><div><p class="eyebrow">ПАЛИТРА СТРАНИЦЫ</p><h2 id="modal-import-code-title">Вставить код</h2></div>
+          <button class="icon-button" type="button" data-modal-close aria-label="Закрыть">×</button></div>
+        <form id="form-import-page-code">
+          <label class="form-label" for="import-page-code">Код страницы</label>
+          <textarea id="import-page-code" rows="4" required placeholder="Вставь код, которым поделились"></textarea>
+          <p id="import-code-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+          <div class="modal-actions">
+            <button class="secondary-button" type="button" data-modal-close>Отмена</button>
+            <button class="primary-button" type="submit">Импортировать</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div id="modal-pro-paywall" class="modal-backdrop" hidden>
+      <section class="modal-card pro-modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-pro-title">
+        <div class="modal-heading"><div><p class="eyebrow">БОЛЬШЕ ВОЗМОЖНОСТЕЙ</p><h2 id="modal-pro-title">Колориум Про</h2></div>
+          <button class="icon-button" type="button" data-modal-close aria-label="Закрыть">×</button></div>
+        <section class="pro-info-section">
+          <h3>Что даёт Колориум Про</h3>
+          <ul class="pro-benefits">
+            <li>Неограниченное количество раскрасок вместо 2 в бесплатной версии</li>
+            <li>Умный подбор похожих оттенков между брендами</li>
+            <li>Пипетка по фотографии-образцу</li>
+            <li>Режим рабочего стола, таймер сессии и аналитика топ-маркеров</li>
+            <li>Значок PRO в сообществе</li>
+          </ul>
+        </section>
+        <section class="pro-info-section">
+          <h3>Способы получения</h3>
+          <ul class="pro-benefits pro-earning">
+            <li>Вклад в общую базу: +30 дней</li>
+            <li>Эпические достижения: +60 дней за 50 страниц и +180 дней за 100 страниц</li>
+            <li>Boosty, Telegram Stars или одноразовый ключ</li>
+          </ul>
+        </section>
+        <div class="pro-plans" role="group" aria-label="Срок подписки">
+          <button class="pro-plan active" type="button" data-pro-plan="30"><strong></strong><span>1 месяц</span></button>
+          <button class="pro-plan" type="button" data-pro-plan="90"><strong></strong><span>3 месяца</span><em>Выгода 16%</em></button>
+          <button class="pro-plan" type="button" data-pro-plan="180"><strong></strong><span>6 месяцев</span><em>Выгода 25%</em></button>
+          <button class="pro-plan best-value" type="button" data-pro-plan="365"><strong></strong><span>1 год</span><em>Выгода 38% • Хит</em></button>
+        </div>
+        <button id="btn-pro-purchase" class="primary-button pro-purchase" type="button">Оплатить в Telegram Stars</button>
+        <button id="btn-pro-boosty" class="secondary-button pro-purchase" type="button">Оплатить картой / PayPal на Boosty</button>
+        <p id="pro-purchase-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+        <form id="form-pro-promo">
+          <label class="form-label" for="pro-promo-code">Промокод</label>
+          <div class="promo-row"><input id="pro-promo-code" type="text" maxlength="40" placeholder="Введите промокод" required><button class="secondary-button" type="submit">Применить</button></div>
+          <p id="promo-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+    </div>
+
+    <div id="modal-scan-strip" class="modal-backdrop" hidden>
+      <section class="modal-card scan-modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-scan-title">
+        <div class="modal-heading"><div><p class="eyebrow">ПАЛИТРА СО СТРАНИЦЫ</p><h2 id="modal-scan-title">Сканер кодов</h2></div>
+          <button class="icon-button" type="button" data-modal-close aria-label="Закрыть">×</button></div>
+        <label class="form-label" for="scan-strip-file">Фото таблицы кодов</label>
+        <input id="scan-strip-file" type="file" accept="image/*">
+        <p class="scan-instructions">Проведи по горизонтали через центры квадратов для авто-сэмплирования. Нажми на цвет для добавления одного образца.</p>
+        <canvas id="scan-canvas" aria-label="Нажми или протяни по фото таблицы цветов"></canvas>
+        <div class="scan-controls">
+          <label for="scan-square-count">Количество цветов (N)</label>
+          <input id="scan-square-count" type="number" min="5" max="40" value="12">
+          <button id="btn-sample-scan-row" class="secondary-button" type="button" disabled>Сэмплировать ряд</button>
+        </div>
+        <div id="scan-swatch-preview" class="scan-swatch-preview" aria-live="polite"></div>
+        <p id="scan-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+        <div class="modal-actions">
+          <button class="secondary-button" type="button" data-modal-close>Закрыть</button>
+          <button id="btn-save-scan-swatches" class="primary-button" type="button" disabled>Добавить цвета на страницу</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="modal-swap-marker" class="modal-backdrop" hidden>
+      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-swap-title">
+        <div class="modal-heading"><div><p class="eyebrow">ПОХОЖИЕ ОТТЕНКИ</p><h2 id="modal-swap-title">Выбрать маркер</h2></div>
+          <button class="icon-button" type="button" data-modal-close aria-label="Закрыть">×</button></div>
+        <div id="swap-marker-list" class="swap-marker-list"></div>
+        <a id="affiliate-marker-link" class="affiliate-link" href="https://yandex.ru/search/?text=%D0%BA%D1%83%D0%BF%D0%B8%D1%82%D1%8C%20%D0%BC%D0%B0%D1%80%D0%BA%D0%B5%D1%80%D1%8B%20%D0%B4%D0%BB%D1%8F%20%D1%80%D0%B0%D1%81%D0%BA%D1%80%D0%B0%D1%81%D0%BA%D0%B8" target="_blank" rel="noopener noreferrer" hidden>Купить маркер ↗</a>
+        <a id="swap-affiliate-link" class="affiliate-link" href="https://yandex.ru/search/?text=%D0%BC%D0%B0%D1%80%D0%BA%D0%B5%D1%80%D1%8B" target="_blank" rel="noopener noreferrer">Купить маркер ↗</a>
+      </section>
+    </div>
+
+    <div id="modal-page-checklist" class="modal-backdrop" hidden>
+      <section class="modal-card checklist-modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-page-checklist-title">
+        <div class="modal-heading"><div><p class="eyebrow">ПОДГОТОВКА К РАСКРАШИВАНИЮ</p><h2 id="modal-page-checklist-title">Список для страницы</h2></div>
+          <button class="icon-button" type="button" data-modal-close aria-label="Закрыть">×</button></div>
+        <section class="checklist-group">
+          <h3>Достать из коробки</h3>
+          <div id="checklist-in-stock" class="checklist-items"></div>
+        </section>
+        <section class="checklist-group">
+          <h3>Нужно докупить / заменить</h3>
+          <div id="checklist-to-buy" class="checklist-items"></div>
+        </section>
+        <div class="modal-actions"><button class="primary-button" type="button" data-modal-close>Готово</button></div>
+      </section>
+    </div>
+
+    <div id="modal-achievement-detail" class="modal-backdrop" hidden>
+      <section class="modal-card achievement-detail-card" role="dialog" aria-modal="true" aria-labelledby="achievement-detail-title">
+        <div class="modal-heading"><div><p class="eyebrow" id="achievement-detail-status"></p><h2 id="achievement-detail-title"></h2></div>
+          <button class="icon-button" type="button" data-modal-close aria-label="Закрыть">×</button></div>
+        <div class="achievement-detail-content">
+          <span id="achievement-detail-icon" class="achievement-detail-icon" aria-hidden="true"></span>
+          <p id="achievement-detail-description" class="achievement-detail-description"></p>
+          <strong id="achievement-detail-xp" class="achievement-detail-xp"></strong>
+          <div class="achievement-detail-progress-copy"><span id="achievement-detail-progress-label"></span><span id="achievement-detail-progress-value"></span></div>
+          <div class="progress-track achievement-detail-track" role="progressbar" aria-label="Прогресс достижения" aria-valuemin="0" aria-valuemax="100"><span id="achievement-detail-progress"></span></div>
+        </div>
+      </section>
+    </div>
+
+    <div id="modal-privacy" class="modal-backdrop" hidden>
+      <section class="modal-card privacy-modal-card" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
+        <div class="modal-heading"><div><p class="eyebrow">KOLORIUM</p><h2 id="privacy-title">Политика конфиденциальности и правила</h2></div>
+          <button class="icon-button" type="button" data-modal-close aria-label="Закрыть">×</button></div>
+        <div class="privacy-copy">
+          <section lang="ru">
+            <h3>Политика конфиденциальности</h3>
+            <p>Книги, страницы, палитры, настройки, достижения, таймеры и фотографии хранятся на вашем устройстве до удаления данных приложения. Учётная запись не требуется. Мы не используем рекламные трекеры в этих функциях.</p>
+            <p>Если вы публикуете страницу или запись сообщества, передаются введённое имя автора, название книги, номер страницы, коды цветов, подпись, комментарии и выбранные фотографии; реакции и жалобы используются для работы ленты и модерации. Эти материалы могут быть видны другим пользователям. Для облачных функций используется Supabase. Платежи обрабатываются Telegram или Boosty по их собственным правилам; Kolorium не получает и не хранит данные банковской карты.</p>
+            <p>Локальные данные можно удалить сбросом приложения или очисткой его данных в настройках устройства. По вопросам доступа, исправления или удаления облачной публикации обратитесь к разработчику по контактам, указанным на странице приложения в магазине. Запросы обрабатываются с учётом обязательных требований хранения и безопасности.</p>
+            <h3>Правила пользовательского контента</h3>
+            <p>Публикуйте только собственные работы и контент, которым вы вправе делиться. Запрещены незаконные материалы, спам, травля, персональные данные других людей и материалы, нарушающие права третьих лиц. Сообщайте о нарушениях кнопкой «Пожаловаться». После трёх жалоб запись автоматически скрывается; администрация может удалить её или ограничить доступ. Для обжалования решения используйте контакты разработчика на странице приложения в магазине.</p>
+          </section>
+          <section lang="en">
+            <h3>Privacy policy</h3>
+            <p>Books, pages, palettes, settings, achievements, timers, and photos stay on your device until app data is removed. No account is required. These features do not use advertising trackers.</p>
+            <p>When you publish a page or community post, the submitted author name, book title, page number, color codes, caption, comments, and selected photos are sent; reactions and reports support the feed and moderation. This content may be visible to other users. Supabase provides cloud features. Payments are handled by Telegram or Boosty under their own terms; Kolorium does not receive or store bank-card details.</p>
+            <p>Delete local data by resetting the app or clearing its data in device settings. For access, correction, or removal requests concerning a cloud post, contact the developer using the details on the app-store listing. Requests are handled subject to applicable retention and security requirements.</p>
+            <h3>User content moderation rules</h3>
+            <p>Share only your own work and content you have permission to publish. Illegal content, spam, harassment, other people’s personal data, and content infringing third-party rights are prohibited. Report violations using the in-app report button. A post is hidden automatically after three reports; moderators may remove it or restrict access. Appeal a moderation decision through the developer contact on the app-store listing.</p>
+          </section>
+        </div>
+        <div class="modal-actions"><button class="primary-button" type="button" data-modal-close>Закрыть</button></div>
+      </section>
+    </div>
+  </div>
+</body>
+</html>
