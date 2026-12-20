@@ -296,6 +296,14 @@
     brands: markerBrands.slice(),
     artworks: [],
     authorName: window.KoloriumI18n && window.KoloriumI18n.currentLang !== "ru" ? "Artist" : "Художник",
+    activeCreativeDates: [],
+    weeklyGoalDays: 3,
+    wishlistBookIds: [],
+    themeWeekJoinedId: "",
+    seasonalBadges: [],
+    authDismissed: false,
+    authUser: null,
+    lastModified: "",
     onboardingDone: false,
     ownedKits: [],
     remoteCatalogBooks: [],
@@ -378,6 +386,27 @@
 
   function isValidState(value) {
     return value && Array.isArray(value.brands) && Array.isArray(value.markers) && Array.isArray(value.books);
+  }
+
+  function localDateKey(date) {
+    const current = date || new Date();
+    return current.getFullYear() + "-" + String(current.getMonth() + 1).padStart(2, "0") + "-" +
+      String(current.getDate()).padStart(2, "0");
+  }
+
+  function markCreativeDay(data) {
+    if (!Array.isArray(data.activeCreativeDates)) data.activeCreativeDates = [];
+    const today = localDateKey();
+    if (data.activeCreativeDates.indexOf(today) === -1) data.activeCreativeDates.push(today);
+  }
+
+  function grantSeasonalBadge(data) {
+    if (!data.themeWeekJoinedId) return false;
+    if (!Array.isArray(data.seasonalBadges)) data.seasonalBadges = [];
+    const badgeId = "seasonal-" + data.themeWeekJoinedId;
+    if (data.seasonalBadges.indexOf(badgeId) !== -1) return false;
+    data.seasonalBadges.push(badgeId);
+    return true;
   }
 
   const ACHIEVEMENT_DEFINITIONS = [
@@ -506,6 +535,34 @@
       migrated = true;
     }
     if (typeof data.onboardingDone !== "boolean") { data.onboardingDone = true; migrated = true; }
+    if (!Array.isArray(data.activeCreativeDates) ||
+        !data.activeCreativeDates.every(function (date) { return typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date); })) {
+      data.activeCreativeDates = [];
+      migrated = true;
+    }
+    if (!Number.isInteger(data.weeklyGoalDays) || data.weeklyGoalDays < 2 || data.weeklyGoalDays > 7) {
+      data.weeklyGoalDays = 3;
+      migrated = true;
+    }
+    if (!Array.isArray(data.wishlistBookIds) ||
+        !data.wishlistBookIds.every(function (id) { return typeof id === "string"; })) {
+      data.wishlistBookIds = [];
+      migrated = true;
+    }
+    if (typeof data.themeWeekJoinedId !== "string") { data.themeWeekJoinedId = ""; migrated = true; }
+    if (!Array.isArray(data.seasonalBadges) ||
+        !data.seasonalBadges.every(function (id) { return typeof id === "string"; })) {
+      data.seasonalBadges = [];
+      migrated = true;
+    }
+    if (typeof data.authDismissed !== "boolean") { data.authDismissed = false; migrated = true; }
+    if (data.authUser !== null && (!data.authUser || typeof data.authUser !== "object" ||
+        (data.authUser.id !== undefined && typeof data.authUser.id !== "string") ||
+        (data.authUser.email !== undefined && typeof data.authUser.email !== "string"))) {
+      data.authUser = null;
+      migrated = true;
+    }
+    if (typeof data.lastModified !== "string") { data.lastModified = ""; migrated = true; }
     if (!Array.isArray(data.ownedKits)) { data.ownedKits = []; migrated = true; }
     if (!Array.isArray(data.remoteCatalogBooks)) { data.remoteCatalogBooks = []; migrated = true; }
     if (!Array.isArray(data.remoteCatalogMarkers)) { data.remoteCatalogMarkers = []; migrated = true; }
@@ -879,6 +936,30 @@
 
   function isValidBackup(value) {
     if (!isValidState(value) ||
+        (Object.prototype.hasOwnProperty.call(value, "activeCreativeDates") &&
+          (!Array.isArray(value.activeCreativeDates) || !value.activeCreativeDates.every(function (date) {
+            return typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date);
+          }))) ||
+        (Object.prototype.hasOwnProperty.call(value, "weeklyGoalDays") &&
+          (!Number.isInteger(value.weeklyGoalDays) || value.weeklyGoalDays < 2 || value.weeklyGoalDays > 7)) ||
+        (Object.prototype.hasOwnProperty.call(value, "wishlistBookIds") &&
+          (!Array.isArray(value.wishlistBookIds) || !value.wishlistBookIds.every(function (id) {
+            return typeof id === "string";
+          }))) ||
+        (Object.prototype.hasOwnProperty.call(value, "themeWeekJoinedId") &&
+          typeof value.themeWeekJoinedId !== "string") ||
+        (Object.prototype.hasOwnProperty.call(value, "seasonalBadges") &&
+          (!Array.isArray(value.seasonalBadges) || !value.seasonalBadges.every(function (id) {
+            return typeof id === "string";
+          }))) ||
+        (Object.prototype.hasOwnProperty.call(value, "authDismissed") &&
+          typeof value.authDismissed !== "boolean") ||
+        (Object.prototype.hasOwnProperty.call(value, "authUser") &&
+          value.authUser !== null && (!value.authUser || typeof value.authUser !== "object" ||
+            (value.authUser.id !== undefined && typeof value.authUser.id !== "string") ||
+            (value.authUser.email !== undefined && typeof value.authUser.email !== "string"))) ||
+        (Object.prototype.hasOwnProperty.call(value, "lastModified") &&
+          typeof value.lastModified !== "string") ||
         !value.brands.every(function (brand) { return typeof brand === "string"; }) ||
         !value.markers.every(function (marker) {
           return marker && typeof marker.id === "string" && typeof marker.brand === "string" &&
@@ -938,16 +1019,20 @@
     });
   }
 
-  function saveState() {
+  function saveState(preserveLastModified) {
     const previousAchievements = state.unlockedAchievements.slice();
+    const previousLastModified = state.lastModified;
     const newlyUnlocked = evaluateAchievements(state);
+    if (!preserveLastModified) state.lastModified = new Date().toISOString();
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (error) {
       state.unlockedAchievements = previousAchievements;
+      state.lastModified = previousLastModified;
       console.error("Не удалось сохранить данные Колориум в локальном хранилище.", error);
       throw error;
     }
+    document.dispatchEvent(new CustomEvent("kolorium:state-changed"));
     newlyUnlocked.forEach(function (id) {
       document.dispatchEvent(new CustomEvent("kolorium:achievement-unlocked", { detail: { id: id } }));
     });
@@ -1009,13 +1094,16 @@
     const page = getPage(bookId, pageNumber);
     const previousPageSeconds = page.timeSeconds || 0;
     const previousTotalSeconds = data.totalTimerSeconds;
+    const previousCreativeDates = data.activeCreativeDates.slice();
     page.timeSeconds = totalSeconds;
     data.totalTimerSeconds = totalPageTimerSeconds(data);
+    if (Math.floor(totalSeconds / 60) > Math.floor(previousPageSeconds / 60)) markCreativeDay(data);
     try {
       saveState();
     } catch (error) {
       page.timeSeconds = previousPageSeconds;
       data.totalTimerSeconds = previousTotalSeconds;
+      data.activeCreativeDates = previousCreativeDates;
       throw error;
     }
     return page;
@@ -1349,13 +1437,16 @@
     };
     const page = getPage(book.id, pageNumber);
     const previousStatus = page.status;
+    const previousCreativeDates = getState().activeCreativeDates.slice();
     page.status = "done";
+    markCreativeDay(getState());
     getState().artworks.unshift(artwork);
     try {
       saveState();
     } catch (error) {
       getState().artworks.shift();
       page.status = previousStatus;
+      getState().activeCreativeDates = previousCreativeDates;
       throw error;
     }
     return artwork;
@@ -1486,9 +1577,119 @@
       throw new TypeError("Недопустимый статус страницы: " + status);
     }
     const page = getPage(bookId, pageNumber);
+    const previousStatus = page.status;
+    const data = getState();
+    const previousCreativeDates = data.activeCreativeDates.slice();
     page.status = status;
-    saveState();
+    if (status === "done" && previousStatus !== "done") {
+      markCreativeDay(data);
+    }
+    try {
+      saveState();
+    } catch (error) {
+      page.status = previousStatus;
+      data.activeCreativeDates = previousCreativeDates;
+      throw error;
+    }
     return page;
+  }
+
+  function setWeeklyGoalDays(days) {
+    const goal = Number(days);
+    if (!Number.isInteger(goal) || goal < 2 || goal > 7) {
+      throw new TypeError("Weekly creative goal must be between 2 and 7 days.");
+    }
+    const data = getState();
+    const previous = data.weeklyGoalDays;
+    data.weeklyGoalDays = goal;
+    try {
+      saveState();
+    } catch (error) {
+      data.weeklyGoalDays = previous;
+      throw error;
+    }
+    return goal;
+  }
+
+  function toggleWishlistBook(bookId) {
+    const id = String(bookId || "").trim();
+    if (!BOOK_CATALOG.some(function (book) { return book.id === id; })) {
+      throw new RangeError("Книга каталога не найдена: " + id);
+    }
+    const data = getState();
+    const previous = data.wishlistBookIds.slice();
+    data.wishlistBookIds = previous.indexOf(id) === -1
+      ? previous.concat([id]) : previous.filter(function (wishlistId) { return wishlistId !== id; });
+    try {
+      saveState();
+    } catch (error) {
+      data.wishlistBookIds = previous;
+      throw error;
+    }
+    return data.wishlistBookIds.indexOf(id) !== -1;
+  }
+
+  function setThemeWeekParticipation(weekId, joined) {
+    const data = getState();
+    const previous = data.themeWeekJoinedId;
+    data.themeWeekJoinedId = joined ? String(weekId || "") : "";
+    try {
+      saveState();
+    } catch (error) {
+      data.themeWeekJoinedId = previous;
+      throw error;
+    }
+    return data;
+  }
+
+  function awardThemeWeekBadge(weekId) {
+    const data = getState();
+    if (data.themeWeekJoinedId !== String(weekId || "")) return false;
+    const previous = data.seasonalBadges.slice();
+    const awarded = grantSeasonalBadge(data);
+    if (!awarded) return false;
+    try {
+      saveState();
+    } catch (error) {
+      data.seasonalBadges = previous;
+      throw error;
+    }
+    return true;
+  }
+
+  function setAuthUser(user) {
+    const data = getState();
+    const previousUser = data.authUser;
+    const previousDismissed = data.authDismissed;
+    data.authUser = user ? {
+      id: String(user.id || ""),
+      email: String(user.email || "")
+    } : null;
+    if (user) data.authDismissed = true;
+    try {
+      saveState(true);
+    } catch (error) {
+      data.authUser = previousUser;
+      data.authDismissed = previousDismissed;
+      throw error;
+    }
+    return data;
+  }
+
+  function dismissAuthWelcome() {
+    const data = getState();
+    data.authDismissed = true;
+    saveState();
+    return data;
+  }
+
+  function restoreCloudSave(value) {
+    if (!isValidBackup(value)) throw new TypeError("The cloud save is not a valid Kolorium backup.");
+    return restoreBackup(value);
+  }
+
+  function activeCreativeDates() {
+    return getState().activeCreativeDates.slice();
   }
 
   function addPageSymbol(bookId, pageNumber, symbol, hex, markerId) {
@@ -1569,6 +1770,7 @@
     saveState: saveState,
     reset: reset,
     restoreBackup: restoreBackup,
+    restoreCloudSave: restoreCloudSave,
     addBook: addBook,
     addCatalogBook: addCatalogBook,
     hasProAccess: hasProAccess,
@@ -1601,6 +1803,13 @@
     addPageSymbol: addPageSymbol,
     setPageSymbolOverride: setPageSymbolOverride,
     togglePageSymbolPainted: togglePageSymbolPainted,
-    seedPageDefaultCodes: seedPageDefaultCodes
+    seedPageDefaultCodes: seedPageDefaultCodes,
+    setWeeklyGoalDays: setWeeklyGoalDays,
+    toggleWishlistBook: toggleWishlistBook,
+    setThemeWeekParticipation: setThemeWeekParticipation,
+    awardThemeWeekBadge: awardThemeWeekBadge,
+    setAuthUser: setAuthUser,
+    dismissAuthWelcome: dismissAuthWelcome,
+    activeCreativeDates: activeCreativeDates
   };
 })();

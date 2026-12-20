@@ -15,6 +15,29 @@
   <script src="app.js" defer></script>
 </head>
 <body>
+  <section id="auth-welcome-screen" class="auth-welcome-screen" aria-labelledby="auth-welcome-title" hidden>
+    <div class="auth-welcome-card">
+      <div class="auth-welcome-mark" aria-hidden="true">✦</div>
+      <p class="eyebrow">KOLORIUM</p>
+      <h1 id="auth-welcome-title">Творчество начинается с тебя</h1>
+      <p class="auth-welcome-copy">Войди, чтобы сохранить прогресс в облаке, или продолжай офлайн — книги и маркеры останутся на устройстве.</p>
+      <button id="btn-auth-google" class="auth-provider-button" type="button">Войти через Google</button>
+      <button id="btn-auth-yandex" class="auth-provider-button" type="button">Войти через Яндекс</button>
+      <form id="auth-email-form" class="auth-email-form">
+        <label class="form-label" for="auth-email">Электронная почта</label>
+        <input id="auth-email" type="email" autocomplete="email" placeholder="name@example.com" required>
+        <button id="btn-auth-send-code" class="primary-button" type="submit">Получить код на почту</button>
+        <div id="auth-code-step" hidden>
+          <label class="form-label" for="auth-email-code">6-значный код из письма</label>
+          <input id="auth-email-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="123456">
+          <button id="btn-auth-verify-code" class="primary-button" type="button">Подтвердить код</button>
+        </div>
+      </form>
+      <p id="auth-feedback" class="auth-feedback" role="status" aria-live="polite"></p>
+      <button id="btn-auth-guest" class="auth-guest-button" type="button">Продолжить без входа (Гость)</button>
+      <p class="auth-guest-note">Гостевой режим работает без регистрации и интернета.</p>
+    </div>
+  </section>
   <div id="app-shell">
     <header id="app-header">
       <button id="btn-back" class="icon-button back-button" type="button" aria-label="Назад" hidden>
@@ -139,6 +162,23 @@
           <button id="btn-gallery-community" class="gallery-tab" type="button" role="tab" aria-selected="false" data-gallery-view="community">Лента сообщества</button>
         </div>
         <section id="community-feed-panel" class="community-feed-panel" hidden>
+          <div class="community-extras">
+            <div class="community-extra-tabs" role="tablist" aria-label="Тематические недели и дайджест">
+              <button id="btn-community-themes" class="community-extra-tab active" type="button" role="tab" aria-selected="true">Тематические недели</button>
+              <button id="btn-community-digest" class="community-extra-tab" type="button" role="tab" aria-selected="false">Дайджест месяца</button>
+            </div>
+            <section id="community-theme-panel" class="community-theme-panel" aria-live="polite">
+              <div id="theme-week-card" class="theme-week-card"></div>
+            </section>
+            <section id="community-digest-panel" class="community-digest-panel" hidden>
+              <div class="community-digest-card">
+                <p class="eyebrow">KOLORIUM COMMUNITY</p>
+                <h2>Итоги месяца в Колориуме</h2>
+                <p id="monthly-digest-pages"></p>
+                <p id="monthly-digest-shade"></p>
+              </div>
+            </section>
+          </div>
           <div class="community-feed-actions">
             <button id="btn-open-community-composer" class="primary-button" type="button">+ Выложить работу в ленту</button>
             <button id="btn-refresh-community" class="secondary-button" type="button">Обновить</button>
@@ -160,6 +200,31 @@
       <section id="view-profile" class="view-section" data-view="profile" aria-label="Профиль" hidden>
         <div class="section-heading"><div><p class="eyebrow">МОЯ КОЛЛЕКЦИЯ</p><h1>Профиль</h1></div></div>
         <div id="profile-language-switcher" class="language-switcher" aria-label="Язык"></div>
+        <section class="creative-rhythm-card" aria-labelledby="creative-rhythm-title">
+          <div class="creative-rhythm-heading">
+            <div><p class="eyebrow">БЕЗ СПЕШКИ</p><h2 id="creative-rhythm-title">Творческий ритм</h2></div>
+            <label class="weekly-goal-control" for="weekly-goal-days"><span>Цель в неделю</span>
+              <select id="weekly-goal-days" aria-label="Цель творческих дней в неделю">
+                <option value="2">2</option><option value="3">3</option><option value="4">4</option>
+                <option value="5">5</option><option value="6">6</option><option value="7">7</option>
+              </select>
+            </label>
+          </div>
+          <div class="creative-days-total"><strong id="creative-days-count">0</strong><span>Творческих дней</span></div>
+          <div id="creative-week-days" class="creative-week-days" aria-label="Творческие дни недели"></div>
+          <p id="creative-rhythm-subtitle" class="creative-rhythm-subtitle"></p>
+        </section>
+        <section class="profile-auth-card" aria-labelledby="profile-auth-title">
+          <div class="profile-auth-copy"><h2 id="profile-auth-title">Облачная копия</h2><p id="profile-auth-status"></p></div>
+          <div class="profile-auth-actions">
+            <button id="btn-auth-sync" class="secondary-button" type="button"></button>
+            <button id="btn-auth-signout" class="text-button" type="button" hidden>Выйти</button>
+          </div>
+        </section>
+        <section id="profile-seasonal-badges" class="profile-seasonal-badges" aria-labelledby="profile-seasonal-title" hidden>
+          <div class="achievement-heading"><h2 id="profile-seasonal-title">Сезонные знаки</h2></div>
+          <div id="seasonal-badge-list" class="seasonal-badge-list"></div>
+        </section>
         <section class="kits-card" aria-labelledby="owned-kits-title">
           <div class="kits-card-heading"><div><h2 id="owned-kits-title">Мои наборы</h2><p>Бренды маркеров и карандашей, которые у тебя есть</p></div>
             <button id="btn-open-add-kit" class="secondary-button" type="button">+ Новый набор</button></div>
@@ -330,6 +395,8 @@
           <button class="picker-tab" id="tab-custom" type="button" role="tab" aria-selected="false" aria-controls="panel-custom">Свой том</button>
         </div>
         <section id="panel-catalog" class="picker-panel" role="tabpanel" aria-labelledby="tab-catalog">
+          <p class="catalog-mood-title">Выбери настроение</p>
+          <div id="catalog-mood-filters" class="catalog-mood-filters" aria-label="Коллекции каталога"></div>
           <label class="search-field catalog-search">
             <input id="catalog-search" type="search" placeholder="Поиск по названию" autocomplete="off">
           </label>

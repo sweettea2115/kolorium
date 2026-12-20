@@ -2,11 +2,15 @@
   "use strict";
 
   const SUPABASE_URL = "https://" + "lmwnllmpuygsswkxhbzz.supabase.co/rest/v1";
+  const SUPABASE_BASE = SUPABASE_URL.replace(/\/rest\/v1\/?$/, "");
   const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxtd25sbG1wdXlnc3N3a3hoYnp6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MDU2NTksImV4cCI6MjExMzA4MTY1OX0.TSD5UjB3NEApNsEsTwioXEFpJ3zPdZOeX_EqPv5oi-M";
   const BOOSTY_URL = "https://" + "boosty.to/kolorium";
   const TELEGRAM_BOT_USERNAME = "kolorium_app_bot";
+  const YANDEX_CLIENT_ID = "851d671c5e61452cbc39fdee60c4a087";
+  const AUTH_REDIRECT_URL = "https://" + "sweettea2115.github.io/kolorium/";
   const TELEGRAM_INVOICE_URL = "";
   const REQUEST_TIMEOUT_MS = 6000;
+  const AUTH_SESSION_KEY = "KOLORIUM_AUTH_SESSION";
 
   function getHeaders(extraHeaders) {
     const headers = {
@@ -27,6 +31,187 @@
 
   function buildUrl(path) {
     return SUPABASE_URL.replace(/\/+$/, "") + "/" + String(path || "").replace(/^\/+/, "");
+  }
+
+  function readAuthSession() {
+    let raw;
+    try {
+      raw = localStorage.getItem(AUTH_SESSION_KEY);
+    } catch (error) {
+      console.warn("Could not read the Kolorium auth session.", error);
+      return null;
+    }
+    if (!raw) return null;
+    try {
+      const session = JSON.parse(raw);
+      return session && typeof session.access_token === "string" ? session : null;
+    } catch (error) {
+      console.error("Saved Kolorium auth session is malformed.", error);
+      localStorage.removeItem(AUTH_SESSION_KEY);
+      return null;
+    }
+  }
+
+  function saveAuthSession(session) {
+    if (!session || typeof session.access_token !== "string") {
+      throw new TypeError("An access token is required to save the auth session.");
+    }
+    let expiresAt = Number(session.expires_at) || 0;
+    if (expiresAt > 0 && expiresAt < 1000000000000) expiresAt *= 1000;
+    if (!expiresAt && Number(session.expires_in) > 0) expiresAt = Date.now() + Number(session.expires_in) * 1000;
+    localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({
+      access_token: session.access_token,
+      refresh_token: typeof session.refresh_token === "string" ? session.refresh_token : "",
+      expires_at: expiresAt
+    }));
+  }
+
+  async function authRequest(path, options, accessToken) {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(function () { controller.abort(); }, REQUEST_TIMEOUT_MS);
+    const settings = Object.assign({}, options || {});
+    const headers = getHeaders(settings.headers);
+    if (accessToken) headers.Authorization = "Bearer " + accessToken;
+    try {
+      const response = await fetch(SUPABASE_BASE + "/auth/v1/" + String(path || "").replace(/^\/+/, ""), {
+        method: settings.method || "GET",
+        headers: headers,
+        body: settings.body,
+        signal: controller.signal
+      });
+      const body = await response.text();
+      let payload = null;
+      if (body) {
+        try {
+          payload = JSON.parse(body);
+        } catch (error) {
+          throw new Error("Supabase authentication returned an invalid response.");
+        }
+      }
+      if (!response.ok) {
+        throw new Error(payload && (payload.msg || payload.message || payload.error_description) ||
+          "Authentication request failed (" + response.status + ").");
+      }
+      return payload;
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  }
+
+  function sendEmailOtp(email) {
+    const address = String(email || "").trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
+      return Promise.reject(new TypeError("Enter a valid email address."));
+    }
+    return authRequest("otp", {
+      method: "POST",
+      body: JSON.stringify({ email: address, create_user: true })
+    });
+  }
+
+  async function verifyEmailOtp(email, token) {
+    const address = String(email || "").trim();
+    const code = String(token || "").trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || !/^\d{6}$/.test(code)) {
+      throw new TypeError("Enter a valid email address and six-digit code.");
+    }
+    const session = await authRequest("verify", {
+      method: "POST",
+      body: JSON.stringify({ email: address, token: code, type: "email" })
+    });
+    saveAuthSession(session);
+    return session;
+  }
+
+  async function getAuthUser(accessToken) {
+    return authRequest("user", {}, accessToken);
+  }
+
+  async function getExistingAuthUser() {
+    let session = readAuthSession();
+    if (!session) return null;
+    if (session.expires_at && session.expires_at <= Date.now() && session.refresh_token) {
+      session = await authRequest("token?grant_type=refresh_token", {
+        method: "POST",
+        body: JSON.stringify({ refresh_token: session.refresh_token })
+      });
+      saveAuthSession(session);
+      session = readAuthSession();
+    }
+    const user = await getAuthUser(session.access_token);
+    return { user: user, session: session };
+  }
+
+  async function completeOAuthCallback() {
+    const hash = window.location.hash.replace(/^#/, "");
+    const values = new URLSearchParams(hash);
+    const accessToken = values.get("access_token");
+    const authError = values.get("error_description") || values.get("error");
+    if (!accessToken && !authError) return null;
+    window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+    if (authError) throw new Error(authError);
+    const expiresIn = Number(values.get("expires_in")) || 3600;
+    const session = {
+      access_token: accessToken,
+      refresh_token: values.get("refresh_token") || "",
+      expires_at: Date.now() + expiresIn * 1000
+    };
+    saveAuthSession(session);
+    const user = await getAuthUser(accessToken);
+    return { user: user, session: session };
+  }
+
+  function clearAuthSession() {
+    localStorage.removeItem(AUTH_SESSION_KEY);
+  }
+
+  function hasAuthSession() {
+    return !!readAuthSession();
+  }
+
+  async function syncUserSave(db) {
+    let session = readAuthSession();
+    if (session && session.expires_at && session.expires_at <= Date.now() && session.refresh_token) {
+      session = await authRequest("token?grant_type=refresh_token", {
+        method: "POST",
+        body: JSON.stringify({ refresh_token: session.refresh_token })
+      });
+      saveAuthSession(session);
+      session = readAuthSession();
+    }
+    const state = db && db.getState();
+    const user = state && state.authUser;
+    if (!session || !user || !user.id) throw new Error("Sign in before syncing your Kolorium progress.");
+    if (session.expires_at && session.expires_at <= Date.now()) {
+      throw new Error("Your sign-in expired. Sign in again to sync your progress.");
+    }
+    const query = new URLSearchParams({
+      select: "save_data,updated_at",
+      user_id: "eq." + user.id,
+      limit: "1"
+    });
+    const rows = await request("/user_cloud_saves?" + query.toString(), {
+      method: "GET",
+      headers: { Authorization: "Bearer " + session.access_token }
+    });
+    const cloudRow = Array.isArray(rows) ? rows[0] : null;
+    const cloudSave = cloudRow && cloudRow.save_data;
+    const localDate = Date.parse(state.lastModified || "") || 0;
+    const cloudDate = cloudSave && (Date.parse(cloudSave.lastModified || "") ||
+      Date.parse(cloudRow.updated_at || "")) || 0;
+    if (cloudSave && cloudDate > localDate) {
+      const restored = db.restoreCloudSave(cloudSave);
+      return { direction: "downloaded", state: restored };
+    }
+    await request("/user_cloud_saves?on_conflict=user_id", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + session.access_token,
+        Prefer: "resolution=merge-duplicates,return=minimal"
+      },
+      body: JSON.stringify({ user_key: user.id, user_id: user.id, save_data: state })
+    });
+    return { direction: "uploaded", state: state };
   }
 
   function notifyUnavailable(error) {
@@ -163,6 +348,19 @@
       is_hidden: "eq.false",
       order: "created_at.desc",
       limit: String(pageSize)
+    });
+    return request("/community_posts?" + query.toString(), { method: "GET" });
+  }
+
+  function fetchMonthlyCommunityDigest() {
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+    const query = new URLSearchParams({
+      select: "created_at,markers_used",
+      is_hidden: "eq.false",
+      created_at: "gte." + monthStart,
+      order: "created_at.desc",
+      limit: "1000"
     });
     return request("/community_posts?" + query.toString(), { method: "GET" });
   }
@@ -350,13 +548,24 @@
 
   window.KoloriumCloud = {
     SUPABASE_URL: SUPABASE_URL,
+    SUPABASE_BASE: SUPABASE_BASE,
+    YANDEX_CLIENT_ID: YANDEX_CLIENT_ID,
+    AUTH_REDIRECT_URL: AUTH_REDIRECT_URL,
     BOOSTY_URL: BOOSTY_URL,
+    sendEmailOtp: sendEmailOtp,
+    verifyEmailOtp: verifyEmailOtp,
+    getExistingAuthUser: getExistingAuthUser,
+    completeOAuthCallback: completeOAuthCallback,
+    clearAuthSession: clearAuthSession,
+    hasAuthSession: hasAuthSession,
+    syncUserSave: syncUserSave,
     isNetworkIssue: isNetworkIssue,
     redeemOneTimePromoCode: redeemOneTimePromoCode,
     publishSharedPage: publishSharedPage,
     fetchSharedPages: fetchSharedPages,
     reportSharedPage: reportSharedPage,
     fetchCommunityPosts: fetchCommunityPosts,
+    fetchMonthlyCommunityDigest: fetchMonthlyCommunityDigest,
     createCommunityPost: createCommunityPost,
     isCommunityPostLiked: isCommunityPostLiked,
     toggleLikeCommunityPost: toggleLikeCommunityPost,

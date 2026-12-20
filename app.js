@@ -32,6 +32,7 @@
     let activeTab = "books";
     let activeBrand = "All";
     let activeCatalogSeries = "Все";
+    let activeCatalogMood = "Все";
     let currentBookId = null;
     let currentPageNumber = null;
     let swapSymbolIndex = null;
@@ -46,7 +47,9 @@
     let scanSamples = [];
     let scanPointerStart = null;
     let communityPosts = [];
+    let monthlyDigestPosts = null;
     let activeGalleryView = "personal";
+    let activeCommunityExtra = "themes";
     let activeCommentPostId = null;
     let communityComposerPhotoDataUrl = "";
     let eyedropperImage = null;
@@ -54,6 +57,9 @@
     let pageTimerStartedAt = 0;
     let pageTimerBaseSeconds = 0;
     let pageTimerLastSavedSeconds = 0;
+    let cloudSyncTimer = null;
+    let cloudSyncRunning = false;
+    let applyingCloudSave = false;
     let pageTimerInterval = null;
     const scanSymbols = "123456789abcdefghijklmnopqrstuvwxyz".split("").concat(["Ω", "Φ", "Σ", "ϟ", "ø", "Δ", "★", "✦"]);
 
@@ -93,6 +99,7 @@
       bookTitleInput: document.getElementById("book-title"),
       catalogSearch: document.getElementById("catalog-search"),
       catalogFilters: document.getElementById("catalog-series-filters"),
+      catalogMoodFilters: document.getElementById("catalog-mood-filters"),
       catalogList: document.getElementById("catalog-book-list"),
       catalogFeedback: document.getElementById("catalog-feedback"),
       paywallModal: document.getElementById("modal-pro-paywall"),
@@ -172,6 +179,26 @@
       profileRankLabel: document.getElementById("profile-rank-label"),
       profileXpLabel: document.getElementById("profile-xp-label"),
       profileLevelProgress: document.getElementById("profile-level-progress"),
+      authWelcomeScreen: document.getElementById("auth-welcome-screen"),
+      authEmailForm: document.getElementById("auth-email-form"),
+      authEmail: document.getElementById("auth-email"),
+      authEmailCode: document.getElementById("auth-email-code"),
+      authCodeStep: document.getElementById("auth-code-step"),
+      authFeedback: document.getElementById("auth-feedback"),
+      creativeDaysCount: document.getElementById("creative-days-count"),
+      creativeWeekDays: document.getElementById("creative-week-days"),
+      creativeRhythmSubtitle: document.getElementById("creative-rhythm-subtitle"),
+      weeklyGoalDays: document.getElementById("weekly-goal-days"),
+      profileAuthStatus: document.getElementById("profile-auth-status"),
+      authSyncButton: document.getElementById("btn-auth-sync"),
+      authSignoutButton: document.getElementById("btn-auth-signout"),
+      seasonalBadges: document.getElementById("profile-seasonal-badges"),
+      seasonalBadgeList: document.getElementById("seasonal-badge-list"),
+      themeWeekCard: document.getElementById("theme-week-card"),
+      digestPages: document.getElementById("monthly-digest-pages"),
+      digestShade: document.getElementById("monthly-digest-shade"),
+      communityThemePanel: document.getElementById("community-theme-panel"),
+      communityDigestPanel: document.getElementById("community-digest-panel"),
       onboardingModal: document.getElementById("modal-onboarding"),
       onboardingLanguageSwitcher: document.getElementById("onboarding-language-switcher"),
       onboardingStepLanguage: document.getElementById("onboarding-step-language"),
@@ -614,12 +641,45 @@
       });
     }
 
+    const catalogMoods = [
+      "Все", "Классика Disney", "Волшебство Pixar", "Витражи и мозаика",
+      "Сериалы и фэнтези", "Аниме", "Хочу раскрасить ♥"
+    ];
+
+    function renderCatalogMoodFilters() {
+      elements.catalogMoodFilters.innerHTML = "";
+      catalogMoods.forEach(function (mood) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "filter-pill" + (activeCatalogMood === mood ? " active" : "");
+        button.dataset.catalogMood = mood;
+        button.setAttribute("aria-pressed", activeCatalogMood === mood ? "true" : "false");
+        button.textContent = i18n.t(mood);
+        elements.catalogMoodFilters.appendChild(button);
+      });
+    }
+
+    function matchesCatalogMood(book, mood) {
+      if (mood === "Все") return true;
+      if (mood === "Хочу раскрасить ♥") return state.wishlistBookIds.indexOf(book.id) !== -1;
+      const description = (book.series + " " + book.titleRu + " " + book.titleIntl).toLocaleLowerCase();
+      const patterns = {
+        "Классика Disney": /disney|дисне|лило|стич/,
+        "Волшебство Pixar": /pixar|пиксар|toy story|истори[яи] игрушек|немо|ratatouille|рататуй|cars|тачки|up\b|вверх/,
+        "Витражи и мозаика": /витраж|мозаик|stained|vitraux|mosaic/,
+        "Сериалы и фэнтези": /сериал|series|movies|кино|фэнтези|fantasy|harry potter|гарри поттер|wednesday|уэнсдэй/,
+        "Аниме": /аниме|anime|naruto|наруто|ghibli|miyazaki|ги[бб]ли|one piece|dragon ball/
+      };
+      return patterns[mood] ? patterns[mood].test(description) : false;
+    }
+
     function renderCatalog() {
       const query = elements.catalogSearch.value.trim().toLocaleLowerCase("ru");
       const books = db.BOOK_CATALOG.filter(function (book) {
         const titleRu = book.titleRu || book.title || "";
         const titleIntl = book.titleIntl || "";
         return (activeCatalogSeries === "Все" || book.series === activeCatalogSeries) &&
+          matchesCatalogMood(book, activeCatalogMood) &&
           (!query || titleRu.toLocaleLowerCase().includes(query) ||
             titleIntl.toLocaleLowerCase().includes(query) ||
             book.series.toLocaleLowerCase().includes(query) ||
@@ -651,8 +711,18 @@
         button.dataset.catalogBook = book.id;
         button.disabled = alreadyAdded;
         button.textContent = alreadyAdded ? "Добавлена" : "Выбрать";
+        const wishlistButton = document.createElement("button");
+        const wished = state.wishlistBookIds.indexOf(book.id) !== -1;
+        wishlistButton.type = "button";
+        wishlistButton.className = "catalog-wishlist-toggle";
+        wishlistButton.dataset.catalogWishlist = book.id;
+        wishlistButton.setAttribute("aria-pressed", wished ? "true" : "false");
+        wishlistButton.setAttribute("aria-label", i18n.t(wished
+          ? "Убрать из списка желаний" : "Добавить в список желаний"));
+        wishlistButton.textContent = "♥";
         row.appendChild(info);
         row.appendChild(button);
+        row.appendChild(wishlistButton);
         elements.catalogList.appendChild(row);
       });
     }
@@ -665,6 +735,7 @@
         return;
       }
       activeCatalogSeries = "Все";
+      activeCatalogMood = "Все";
       elements.catalogSearch.value = "";
       elements.catalogFeedback.textContent = "";
       document.getElementById("panel-catalog").hidden = false;
@@ -674,6 +745,7 @@
       document.getElementById("tab-custom").classList.remove("active");
       document.getElementById("tab-custom").setAttribute("aria-selected", "false");
       renderCatalogFilters();
+      renderCatalogMoodFilters();
       renderCatalog();
       elements.modal.hidden = false;
     }
@@ -779,6 +851,7 @@
 
     function renderCommunityPosts(rows) {
       communityPosts = Array.isArray(rows) ? rows : [];
+      renderMonthlyDigest();
       elements.communityFeedList.innerHTML = "";
       if (!communityPosts.length) {
         const empty = document.createElement("p");
@@ -892,6 +965,14 @@
       return window.KoloriumCloud.fetchCommunityPosts(25).then(function (rows) {
         renderCommunityPosts(rows);
         elements.communityFeedFeedback.textContent = "";
+        window.KoloriumCloud.fetchMonthlyCommunityDigest().then(function (digestRows) {
+          monthlyDigestPosts = Array.isArray(digestRows) ? digestRows : [];
+          renderMonthlyDigest();
+        }).catch(function (error) {
+          monthlyDigestPosts = null;
+          console.warn("Could not load monthly community digest; using the visible feed.", error);
+          renderMonthlyDigest();
+        });
       }).catch(function (error) {
         console.error("Could not load community posts.", error);
         elements.communityFeedFeedback.textContent = i18n.t("Не удалось загрузить ленту. Попробуйте обновить.");
@@ -912,7 +993,11 @@
       elements.communityFeedPanel.hidden = personal;
       elements.addWorkButton.hidden = !personal;
       if (personal) renderGallery();
-      else return loadCommunityPosts();
+      else {
+        renderCommunityExtras();
+        renderCommunityExtraTab();
+        return loadCommunityPosts();
+      }
       return Promise.resolve();
     }
 
@@ -1851,8 +1936,181 @@
         i18n.formatTotalTime(state.totalTimerSeconds || 0);
     }
 
+    function currentWeekStart() {
+      const date = new Date();
+      date.setHours(0, 0, 0, 0);
+      date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+      return date;
+    }
+
+    function creativeDateKey(date) {
+      return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" +
+        String(date.getDate()).padStart(2, "0");
+    }
+
+    function renderCreativeRhythm() {
+      const dates = Array.from(new Set(state.activeCreativeDates || []));
+      const activeDates = new Set(dates);
+      const today = new Date();
+      const todayKey = creativeDateKey(today);
+      const monday = currentWeekStart();
+      const labels = ["ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ", "ВС"];
+      elements.creativeDaysCount.textContent = String(dates.length);
+      elements.weeklyGoalDays.value = String(state.weeklyGoalDays || 3);
+      elements.creativeWeekDays.innerHTML = "";
+      labels.forEach(function (label, index) {
+        const date = new Date(monday);
+        date.setDate(monday.getDate() + index);
+        const key = creativeDateKey(date);
+        const day = document.createElement("div");
+        day.className = "creative-week-day" + (activeDates.has(key) ? " active" : "") +
+          (key === todayKey ? " today" : "");
+        day.setAttribute("aria-label", i18n.t(label) + (activeDates.has(key) ? " · " + i18n.t("Творческий день") : ""));
+        const dot = document.createElement("span");
+        dot.className = "creative-week-dot";
+        const name = document.createElement("span");
+        name.textContent = i18n.t(label);
+        day.appendChild(dot);
+        day.appendChild(name);
+        elements.creativeWeekDays.appendChild(day);
+      });
+      elements.creativeRhythmSubtitle.textContent = i18n.t(
+        "Цель: {days} творческих дня на этой неделе • Без сгорания серий"
+      ).replace("{days}", String(state.weeklyGoalDays || 3));
+    }
+
+    function renderProfileAuth() {
+      const user = state.authUser;
+      elements.profileAuthStatus.textContent = user && user.email
+        ? i18n.t("Подключено: ") + user.email
+        : i18n.t("Войти, чтобы синхронизировать прогресс между устройствами.");
+      elements.authSyncButton.textContent = i18n.t(user ? "Синхронизировать" : "Подключить аккаунт");
+      elements.authSignoutButton.hidden = !user;
+    }
+
+    function renderSeasonalBadges() {
+      const badges = Array.isArray(state.seasonalBadges) ? state.seasonalBadges : [];
+      elements.seasonalBadges.hidden = !badges.length;
+      elements.seasonalBadgeList.innerHTML = "";
+      badges.forEach(function (badgeId) {
+        const badge = document.createElement("span");
+        badge.className = "seasonal-badge";
+        badge.textContent = "✦ " + i18n.t("Знак тематической недели") + " · " +
+          badgeId.replace(/^seasonal-/, "");
+        elements.seasonalBadgeList.appendChild(badge);
+      });
+    }
+
+    function renderAuthWelcome() {
+      elements.authWelcomeScreen.hidden = !!(state.authDismissed || state.authUser);
+    }
+
+    function getCurrentThemeWeek() {
+      const monday = currentWeekStart();
+      const weekId = creativeDateKey(monday);
+      const yearStart = new Date(monday.getFullYear(), 0, 1);
+      const weekIndex = Math.floor((monday.getTime() - yearStart.getTime()) / 604800000);
+      const themes = [
+        "Зимняя магия: 3 уютных сюжета",
+        "Портреты любимых героев",
+        "Игра света и витражей"
+      ];
+      const seasonByMonth = {
+        ru: ["зима", "зима", "весна", "весна", "весна", "лето", "лето", "лето", "осень", "осень", "осень", "зима"],
+        en: ["winter", "winter", "spring", "spring", "spring", "summer", "summer", "summer", "autumn", "autumn", "autumn", "winter"],
+        fr: ["hiver", "hiver", "printemps", "printemps", "printemps", "été", "été", "été", "automne", "automne", "automne", "hiver"],
+        de: ["Winter", "Winter", "Frühling", "Frühling", "Frühling", "Sommer", "Sommer", "Sommer", "Herbst", "Herbst", "Herbst", "Winter"],
+        es: ["invierno", "invierno", "primavera", "primavera", "primavera", "verano", "verano", "verano", "otoño", "otoño", "otoño", "invierno"]
+      };
+      return {
+        id: weekId,
+        title: themes[((weekIndex % themes.length) + themes.length) % themes.length],
+        season: seasonByMonth[i18n.currentLang][monday.getMonth()]
+      };
+    }
+
+    function renderCommunityExtras() {
+      const theme = getCurrentThemeWeek();
+      const joined = state.themeWeekJoinedId === theme.id;
+      const card = document.createElement("div");
+      const badge = document.createElement("span");
+      badge.className = "theme-week-seasonal";
+      badge.textContent = i18n.t("Сезонная тема") + " · " + theme.season;
+      const title = document.createElement("h2");
+      title.textContent = i18n.t(theme.title);
+      const description = document.createElement("p");
+      description.textContent = i18n.t("Твори в своём темпе и делись страницей, когда захочется.");
+      const actions = document.createElement("div");
+      actions.className = "theme-week-actions";
+      const join = document.createElement("button");
+      join.type = "button";
+      join.className = joined ? "secondary-button" : "primary-button";
+      join.dataset.themeWeekJoin = theme.id;
+      join.setAttribute("aria-pressed", joined ? "true" : "false");
+      join.textContent = i18n.t(joined ? "Вы участвуете" : "Принять участие");
+      const participants = document.createElement("span");
+      participants.className = "theme-week-participants";
+      participants.textContent = (128 + (joined ? 1 : 0)) + " " + i18n.t("участников");
+      actions.appendChild(join);
+      actions.appendChild(participants);
+      card.appendChild(badge);
+      card.appendChild(title);
+      card.appendChild(description);
+      card.appendChild(actions);
+      elements.themeWeekCard.innerHTML = "";
+      elements.themeWeekCard.appendChild(card);
+      renderMonthlyDigest();
+    }
+
+    function renderMonthlyDigest() {
+      const now = new Date();
+      const monthPosts = Array.isArray(monthlyDigestPosts) ? monthlyDigestPosts : communityPosts.filter(function (post) {
+        const postedAt = new Date(post.created_at || post.createdAt || "");
+        return !Number.isNaN(postedAt.getTime()) && postedAt.getFullYear() === now.getFullYear() &&
+          postedAt.getMonth() === now.getMonth();
+      });
+      const label = monthPosts.length + " " + i18n.t("страниц раскрашено сообществом");
+      elements.digestPages.textContent = monthPosts.length
+        ? label
+        : i18n.t("Пока нет данных за этот месяц.");
+      const shadeCounts = {};
+      monthPosts.forEach(function (post) {
+        const markers = Array.isArray(post.markers_used) ? post.markers_used :
+          Array.isArray(post.markersUsed) ? post.markersUsed : [];
+        markers.forEach(function (marker) {
+          const shade = String(marker || "").trim();
+          if (shade) shadeCounts[shade] = (shadeCounts[shade] || 0) + 1;
+        });
+      });
+      const shade = Object.keys(shadeCounts).sort(function (left, right) {
+        return shadeCounts[right] - shadeCounts[left];
+      })[0];
+      elements.digestShade.textContent = i18n.t("Оттенок месяца") + ": " + (shade || "—");
+    }
+
+    function renderCommunityExtraTab() {
+      const themes = activeCommunityExtra === "themes";
+      elements.communityThemePanel.hidden = !themes;
+      elements.communityDigestPanel.hidden = themes;
+      document.getElementById("btn-community-themes").classList.toggle("active", themes);
+      document.getElementById("btn-community-themes").setAttribute("aria-selected", themes ? "true" : "false");
+      document.getElementById("btn-community-digest").classList.toggle("active", !themes);
+      document.getElementById("btn-community-digest").setAttribute("aria-selected", themes ? "false" : "true");
+    }
+
+    function awardCurrentThemeBadge() {
+      if (db.awardThemeWeekBadge(getCurrentThemeWeek().id)) {
+        state = db.getState();
+        renderSeasonalBadges();
+      }
+    }
+
     function renderProfile() {
       renderLanguageSwitcher(elements.languageSwitcher);
+      renderCreativeRhythm();
+      renderProfileAuth();
+      renderSeasonalBadges();
+      renderAuthWelcome();
       renderKitManager();
       renderCloudNotice();
       renderAchievements();
@@ -1923,6 +2181,78 @@
       if (hasPro) {
         document.getElementById("reward-count").textContent = Math.min(publishedCount, 5) + " / 5";
       }
+    }
+
+    function setAuthFeedback(message, isError) {
+      elements.authFeedback.textContent = message;
+      elements.authFeedback.dataset.error = isError ? "true" : "false";
+    }
+
+    async function syncCloudProgress() {
+      if (!state.authUser || cloudSyncRunning) return;
+      if (cloudSyncTimer) window.clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = null;
+      cloudSyncRunning = true;
+      applyingCloudSave = true;
+      try {
+        const result = await window.KoloriumCloud.syncUserSave(db);
+        state = db.getState();
+        renderProfile();
+        if (result.direction === "downloaded") {
+          renderBooks();
+          renderGallery();
+        }
+        elements.profileAuthStatus.textContent = i18n.t("Синхронизация завершена.") +
+          " · " + (state.authUser.email || "");
+      } catch (error) {
+        console.error("Could not sync Kolorium progress.", error);
+        elements.profileAuthStatus.textContent = i18n.t("Не удалось синхронизировать данные.") +
+          " " + error.message;
+      } finally {
+        applyingCloudSave = false;
+        cloudSyncRunning = false;
+      }
+    }
+
+    function scheduleCloudSync() {
+      if (applyingCloudSave || !state.authUser || !window.KoloriumCloud.hasAuthSession()) return;
+      if (cloudSyncTimer) window.clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = window.setTimeout(function () {
+        cloudSyncTimer = null;
+        syncCloudProgress();
+      }, 1200);
+    }
+
+    async function finishAuthSession(sessionResponse) {
+      const user = sessionResponse && sessionResponse.user;
+      if (!user || !user.id) throw new Error("The auth provider did not return a user profile.");
+      state = db.setAuthUser(user);
+      renderAuthWelcome();
+      renderProfile();
+      setAuthFeedback(i18n.t("Вход выполнен."), false);
+      await syncCloudProgress();
+    }
+
+    function finishAuthCallback() {
+      window.KoloriumCloud.completeOAuthCallback().then(function (sessionResponse) {
+        if (sessionResponse) return finishAuthSession(sessionResponse);
+        return null;
+      }).catch(function (error) {
+        console.error("Could not complete the authentication callback.", error);
+        setAuthFeedback(i18n.t("Не удалось выполнить вход.") + " " + error.message, true);
+      });
+    }
+
+    function restoreExistingAuthSession() {
+      window.KoloriumCloud.getExistingAuthUser().then(function (sessionResponse) {
+        if (!sessionResponse || !sessionResponse.user) return;
+        state = db.setAuthUser(sessionResponse.user);
+        renderAuthWelcome();
+        renderProfile();
+        syncCloudProgress();
+      }).catch(function (error) {
+        console.error("Could not restore the Kolorium auth session.", error);
+      });
     }
 
     function switchTab(tabName) {
@@ -2095,6 +2425,10 @@
           renderProfile();
           if (activeGalleryView === "community") renderCommunityPosts(communityPosts);
           else renderGallery();
+          if (activeGalleryView === "community") {
+            renderCommunityExtras();
+            renderCommunityExtraTab();
+          }
           switchTab("books");
         } catch (error) {
           console.error("Не удалось восстановить резервную копию.", error);
@@ -2142,7 +2476,79 @@
       const target = event.target.closest("button, [data-home]");
       if (!target) return;
 
-      if (target.hasAttribute("data-achievement-id")) {
+      if (target.id === "btn-auth-google") {
+        window.location.assign(window.KoloriumCloud.SUPABASE_BASE +
+          "/auth/v1/authorize?provider=google&redirect_to=" +
+          encodeURIComponent(window.KoloriumCloud.AUTH_REDIRECT_URL));
+      } else if (target.id === "btn-auth-yandex") {
+        if (!window.KoloriumCloud.YANDEX_CLIENT_ID) {
+          setAuthFeedback(i18n.t("Яндекс ID пока не настроен. Можно продолжить как гость."), false);
+        } else {
+          window.location.assign("https://" + "oauth.yandex.ru/authorize?response_type=token&client_id=" +
+            encodeURIComponent(window.KoloriumCloud.YANDEX_CLIENT_ID));
+        }
+      } else if (target.id === "btn-auth-guest") {
+        try {
+          state = db.dismissAuthWelcome();
+          elements.onboardingModal.hidden = true;
+          renderAuthWelcome();
+        } catch (error) {
+          console.error("Could not save guest mode preference.", error);
+          setAuthFeedback(i18n.t("Не удалось выполнить вход.") + " " + error.message, true);
+        }
+      } else if (target.id === "btn-auth-verify-code") {
+        elements.authFeedback.textContent = "";
+        window.KoloriumCloud.verifyEmailOtp(elements.authEmail.value, elements.authEmailCode.value)
+          .then(finishAuthSession)
+          .catch(function (error) {
+            console.error("Could not verify the email sign-in code.", error);
+            setAuthFeedback(i18n.t("Не удалось выполнить вход.") + " " + error.message, true);
+          });
+      } else if (target.id === "btn-auth-sync") {
+        if (state.authUser) syncCloudProgress();
+        else {
+          elements.authWelcomeScreen.hidden = false;
+          setAuthFeedback("", false);
+        }
+      } else if (target.id === "btn-auth-signout") {
+        try {
+          window.KoloriumCloud.clearAuthSession();
+          state = db.setAuthUser(null);
+          renderProfile();
+          renderAuthWelcome();
+        } catch (error) {
+          console.error("Could not sign out of Kolorium.", error);
+          elements.profileAuthStatus.textContent = error.message;
+        }
+      } else if (target.hasAttribute("data-theme-week-join")) {
+        try {
+          const joining = target.getAttribute("aria-pressed") !== "true";
+          state = db.setThemeWeekParticipation(target.dataset.themeWeekJoin, joining);
+          renderCommunityExtras();
+          renderProfile();
+        } catch (error) {
+          console.error("Could not update theme-week participation.", error);
+        }
+      } else if (target.id === "btn-community-themes" || target.id === "btn-community-digest") {
+        activeCommunityExtra = target.id === "btn-community-themes" ? "themes" : "digest";
+        renderCommunityExtraTab();
+      } else if (target.hasAttribute("data-catalog-mood")) {
+        activeCatalogMood = target.dataset.catalogMood;
+        activeCatalogSeries = "Все";
+        renderCatalogMoodFilters();
+        renderCatalogFilters();
+        renderCatalog();
+      } else if (target.hasAttribute("data-catalog-wishlist")) {
+        try {
+          db.toggleWishlistBook(target.dataset.catalogWishlist);
+          state = db.getState();
+          renderCatalogMoodFilters();
+          renderCatalog();
+        } catch (error) {
+          console.error("Could not update the book wishlist.", error);
+          elements.catalogFeedback.textContent = error.message;
+        }
+      } else if (target.hasAttribute("data-achievement-id")) {
         renderAchievementDetail(target.dataset.achievementId);
       } else if (target.id === "btn-open-privacy") {
         document.getElementById("modal-privacy").hidden = false;
@@ -2570,6 +2976,15 @@
 
     document.addEventListener("change", function (event) {
       if (event.target === elements.filterInStock) renderMarkers();
+      if (event.target === elements.weeklyGoalDays) {
+        try {
+          state.weeklyGoalDays = db.setWeeklyGoalDays(Number(elements.weeklyGoalDays.value));
+          renderCreativeRhythm();
+        } catch (error) {
+          console.error("Could not save the weekly creative goal.", error);
+          elements.creativeRhythmSubtitle.textContent = error.message;
+        }
+      }
       if (event.target === elements.workBook) updateWorkPageLimit();
       if (event.target === elements.workPage) updateWorkTimerValue();
       if (event.target === elements.scanFile) loadScanStrip(elements.scanFile.files[0]);
@@ -2615,6 +3030,9 @@
         }
         renderBooks();
         renderProfile();
+        if (elements.pageStatus.value === "done" && previousPageStatus !== "done") {
+          awardCurrentThemeBadge();
+        }
       }
       if (event.target === elements.symbolColor) elements.symbolHex.value = elements.symbolColor.value.toUpperCase();
     });
@@ -2624,6 +3042,25 @@
     document.addEventListener("input", function (event) {
       if (event.target === elements.symbolHex && /^#[0-9a-f]{6}$/i.test(elements.symbolHex.value)) {
         elements.symbolColor.value = elements.symbolHex.value;
+      }
+    });
+
+    elements.authEmailForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      if (!elements.authEmailForm.reportValidity()) return;
+      const sendButton = document.getElementById("btn-auth-send-code");
+      sendButton.disabled = true;
+      setAuthFeedback("", false);
+      try {
+        await window.KoloriumCloud.sendEmailOtp(elements.authEmail.value);
+        elements.authCodeStep.hidden = false;
+        elements.authEmailCode.focus();
+        setAuthFeedback(i18n.t("Код отправлен на почту. Проверь входящие и спам."), false);
+      } catch (error) {
+        console.error("Could not send the email sign-in code.", error);
+        setAuthFeedback(i18n.t("Не удалось выполнить вход.") + " " + error.message, true);
+      } finally {
+        sendButton.disabled = false;
       }
     });
 
@@ -2733,6 +3170,7 @@
           photoDataUrl: photoDataUrl
         });
         state = db.getState();
+        awardCurrentThemeBadge();
         form.reset();
         closeModal(elements.addWorkModal);
         renderBooks();
@@ -2789,6 +3227,11 @@
         } catch (error) {
           metricSaved = false;
           console.error("Community post was published but its local achievement metric was not saved.", error);
+        }
+        try {
+          awardCurrentThemeBadge();
+        } catch (error) {
+          console.error("Community post was published but its seasonal badge could not be saved.", error);
         }
         closeModal(elements.communityComposerModal);
         communityComposerPhotoDataUrl = "";
@@ -2932,9 +3375,14 @@
       renderProfile();
       if (activeGalleryView === "community") renderCommunityPosts(communityPosts);
       else renderGallery();
+      if (activeGalleryView === "community") {
+        renderCommunityExtras();
+        renderCommunityExtraTab();
+      }
       renderProPricing();
       renderCloudNotice();
       if (!elements.modal.hidden) {
+        renderCatalogMoodFilters();
         renderCatalogFilters();
         renderCatalog();
       }
@@ -2965,6 +3413,8 @@
       cloudNoticeTimer = window.setTimeout(dismissCloudNotice, 5000);
     });
 
+    document.addEventListener("kolorium:state-changed", scheduleCloudSync);
+
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "hidden") pausePageTimer();
     });
@@ -2989,13 +3439,16 @@
     initializeTelegramWebApp();
     const telegramScript = document.getElementById("telegram-webapp-sdk");
     if (telegramScript) telegramScript.addEventListener("load", initializeTelegramWebApp, { once: true });
-    if (!state.onboardingDone) openOnboarding();
+    if (!state.onboardingDone && (!state.authDismissed || state.authUser)) openOnboarding();
+    finishAuthCallback();
+    restoreExistingAuthSession();
     window.KoloriumCloud.syncRemoteCatalog().then(function () {
       state = db.getState();
       renderBrandFilters();
       renderMarkers();
       renderProfile();
       if (!elements.modal.hidden) {
+        renderCatalogMoodFilters();
         renderCatalogFilters();
         renderCatalog();
       }
