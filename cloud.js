@@ -370,9 +370,12 @@
     const authorName = String(data.authorName || "").trim();
     const bookTitle = String(data.bookTitle || "").trim();
     const pageNumber = Number(data.pageNumber);
+    const authorAvatar = String(data.authorAvatar || "");
     if (!authorName || authorName.length > 80 || !bookTitle || bookTitle.length > 120 ||
         !Number.isInteger(pageNumber) || pageNumber < 1 || !Array.isArray(data.markersUsed) ||
-        typeof data.caption !== "string" || data.caption.length > 500) {
+        typeof data.caption !== "string" || data.caption.length > 500 ||
+        (authorAvatar && (authorAvatar.length > 50000 ||
+          !/^(?:palette|marker|brush|fox|cat|star|data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2})$/i.test(authorAvatar)))) {
       throw new TypeError("Community post details are invalid.");
     }
     const photoDataUrl = await compressCommunityPhoto(data.photoDataUrl);
@@ -384,6 +387,7 @@
       headers: { Prefer: "return=representation" },
       body: JSON.stringify({
         author_name: authorName,
+        author_avatar: authorAvatar || null,
         book_title: bookTitle,
         page_number: pageNumber,
         markers_used: markersUsed,

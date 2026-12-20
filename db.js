@@ -296,6 +296,7 @@
     brands: markerBrands.slice(),
     artworks: [],
     authorName: window.KoloriumI18n && window.KoloriumI18n.currentLang !== "ru" ? "Artist" : "Художник",
+    userAvatar: "",
     activeCreativeDates: [],
     weeklyGoalDays: 3,
     wishlistBookIds: [],
@@ -306,6 +307,7 @@
     lastModified: "",
     onboardingDone: false,
     ownedKits: [],
+    kits: [],
     remoteCatalogBooks: [],
     remoteCatalogMarkers: [],
     publishedPagesCount: 0,
@@ -325,7 +327,7 @@
     markers: markerRows.map(function (row, index) {
       return {
         id: "marker-" + (index + 1), brand: row[0], code: row[1], name: row[2],
-        nameEn: markerNameTranslations[row[2]] || row[2], hex: row[3], inStock: row[4], isDry: false
+        nameEn: markerNameTranslations[row[2]] || row[2], hex: row[3], inStock: false, isDry: false
       };
     }).concat(extraMarkerRows.map(function (marker, index) {
       return {
@@ -370,9 +372,9 @@
       customCoverDataUrl: "",
       pages: (function () {
         const pages = {};
-        for (let page = 1; page <= 35; page += 1) pages[String(page)] = { status: "done" };
+        for (let page = 1; page <= 35; page += 1) pages[String(page)] = { status: "none" };
         pages["1"].colorCodes = colorCodes.map(function (item) { return Object.assign({}, item); });
-        pages["39-40"] = { status: "in_progress", colorCodes: colorCodes.map(function (item) { return Object.assign({}, item); }) };
+          pages["39-40"] = { status: "none", colorCodes: colorCodes.map(function (item) { return Object.assign({}, item); }) };
         return pages;
       })()
     }]
@@ -382,6 +384,22 @@
 
   function cloneDefault() {
     return JSON.parse(JSON.stringify(DEFAULT_DATA));
+  }
+
+  const USER_AVATAR_PRESET_IDS = ["palette", "marker", "brush", "fox", "cat", "star"];
+  const KIT_PACK_SIZES = [12, 20, 24, 36, 48, 60, 72, 80, 120, 168, 240];
+
+  function isValidUserAvatar(value) {
+    return typeof value === "string" && (value === "" ||
+      USER_AVATAR_PRESET_IDS.indexOf(value) !== -1 ||
+      (value.length <= 50000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/i.test(value)));
+  }
+
+  function isValidKit(kit) {
+    return !!kit && typeof kit.id === "string" && !!kit.id &&
+      typeof kit.brand === "string" && !!kit.brand &&
+      typeof kit.title === "string" && !!kit.title.trim() && kit.title.length <= 120 &&
+      Number.isInteger(kit.size) && kit.size > 0 && kit.size <= 240;
   }
 
   function isValidState(value) {
@@ -534,6 +552,10 @@
         (window.KoloriumI18n && window.KoloriumI18n.currentLang !== "ru" ? "Artist" : "Художник");
       migrated = true;
     }
+    if (!isValidUserAvatar(data.userAvatar)) {
+      data.userAvatar = "";
+      migrated = true;
+    }
     if (typeof data.onboardingDone !== "boolean") { data.onboardingDone = true; migrated = true; }
     if (!Array.isArray(data.activeCreativeDates) ||
         !data.activeCreativeDates.every(function (date) { return typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date); })) {
@@ -564,6 +586,16 @@
     }
     if (typeof data.lastModified !== "string") { data.lastModified = ""; migrated = true; }
     if (!Array.isArray(data.ownedKits)) { data.ownedKits = []; migrated = true; }
+    if (!Array.isArray(data.kits)) {
+      data.kits = [];
+      migrated = true;
+    } else {
+      const validKits = data.kits.filter(isValidKit);
+      if (validKits.length !== data.kits.length) {
+        data.kits = validKits;
+        migrated = true;
+      }
+    }
     if (!Array.isArray(data.remoteCatalogBooks)) { data.remoteCatalogBooks = []; migrated = true; }
     if (!Array.isArray(data.remoteCatalogMarkers)) { data.remoteCatalogMarkers = []; migrated = true; }
     if (!Array.isArray(data.artworks)) { data.artworks = []; migrated = true; }
@@ -715,8 +747,52 @@
     };
   }
 
+  function markerBrandCodeKey(marker) {
+    const brand = String(marker && marker.brand || "").trim().toLowerCase();
+    const code = String(marker && marker.code || "").trim().toLowerCase();
+    return brand && code ? JSON.stringify([brand, code]) : "";
+  }
+
+  function dedupeMarkersByBrandCode(markers) {
+    const unique = [];
+    const indexesByKey = new Map();
+    markers.forEach(function (marker) {
+      const key = markerBrandCodeKey(marker);
+      if (!key) {
+        unique.push(marker);
+        return;
+      }
+      if (!indexesByKey.has(key)) {
+        indexesByKey.set(key, unique.length);
+        unique.push(marker);
+        return;
+      }
+      const existingIndex = indexesByKey.get(key);
+      const existing = unique[existingIndex];
+      if (String(existing.id || "").indexOf("remote-marker-") === 0 &&
+          String(marker.id || "").indexOf("remote-marker-") !== 0) {
+        unique[existingIndex] = Object.assign({}, marker, {
+          inStock: !!(marker.inStock || existing.inStock),
+          isDry: !!(marker.isDry || existing.isDry)
+        });
+      }
+    });
+    return unique;
+  }
+
   function hydrateRemoteCatalog(data) {
     let hydrated = false;
+    const uniqueMarkers = dedupeMarkersByBrandCode(data.markers);
+    if (uniqueMarkers.length !== data.markers.length) {
+      data.markers = uniqueMarkers;
+      hydrated = true;
+    }
+    const uniqueRemoteMarkers = dedupeMarkersByBrandCode(data.remoteCatalogMarkers || []);
+    if (uniqueRemoteMarkers.length !== (data.remoteCatalogMarkers || []).length) {
+      data.remoteCatalogMarkers = uniqueRemoteMarkers;
+      hydrated = true;
+    }
+    const markerKeys = new Set(data.markers.map(markerBrandCodeKey).filter(Boolean));
     (data.remoteCatalogBooks || []).forEach(function (row) {
       const book = normalizeRemoteBook(row);
       if (book) {
@@ -738,8 +814,10 @@
     });
     (data.remoteCatalogMarkers || []).forEach(function (row) {
       const marker = normalizeRemoteMarker(row);
-      if (!marker || data.markers.some(function (item) { return item && item.id === marker.id; })) return;
+      const key = markerBrandCodeKey(marker);
+      if (!marker || !key || markerKeys.has(key)) return;
       data.markers.push(marker);
+      markerKeys.add(key);
       if (data.brands.indexOf(marker.brand) === -1) data.brands.push(marker.brand);
       hydrated = true;
     });
@@ -811,27 +889,32 @@
     const data = getState();
     let added = 0;
     let changed = false;
-    const addedMarkers = [];
-    const addedBrands = [];
+    const previousMarkers = data.markers;
+    const previousRemoteMarkers = data.remoteCatalogMarkers;
+    const previousBrands = data.brands;
+    data.brands = data.brands.slice();
+    data.markers = dedupeMarkersByBrandCode(data.markers);
+    data.remoteCatalogMarkers = dedupeMarkersByBrandCode(data.remoteCatalogMarkers);
+    if (data.markers.length !== previousMarkers.length ||
+        data.remoteCatalogMarkers.length !== previousRemoteMarkers.length) changed = true;
+    const markerKeys = new Set(data.markers.map(markerBrandCodeKey).filter(Boolean));
+    const remoteMarkerKeys = new Set(data.remoteCatalogMarkers.map(markerBrandCodeKey).filter(Boolean));
     rows.forEach(function (row) {
       const marker = normalizeRemoteMarker(row);
       if (!marker) return;
-      const exists = data.remoteCatalogMarkers.some(function (item) {
-        const normalized = normalizeRemoteMarker(item);
-        return normalized && normalized.id === marker.id;
-      });
-      if (!exists) {
+      const key = markerBrandCodeKey(marker);
+      if (!remoteMarkerKeys.has(key)) {
         data.remoteCatalogMarkers.push(marker);
+        remoteMarkerKeys.add(key);
         added += 1;
         changed = true;
       }
-      if (!data.markers.some(function (item) { return item && item.id === marker.id; })) {
+      if (!markerKeys.has(key)) {
         data.markers.push(marker);
-        addedMarkers.push(marker);
+        markerKeys.add(key);
         changed = true;
         if (data.brands.indexOf(marker.brand) === -1) {
           data.brands.push(marker.brand);
-          addedBrands.push(marker.brand);
         }
       }
     });
@@ -839,15 +922,9 @@
       try {
         saveState();
       } catch (error) {
-        data.remoteCatalogMarkers.splice(data.remoteCatalogMarkers.length - added, added);
-        addedMarkers.forEach(function (marker) {
-          const index = data.markers.indexOf(marker);
-          if (index !== -1) data.markers.splice(index, 1);
-        });
-        addedBrands.forEach(function (brand) {
-          const index = data.brands.indexOf(brand);
-          if (index !== -1) data.brands.splice(index, 1);
-        });
+        data.markers = previousMarkers;
+        data.remoteCatalogMarkers = previousRemoteMarkers;
+        data.brands = previousBrands;
         throw error;
       }
     }
@@ -878,6 +955,64 @@
       data.ownedKits = previousKits;
       data.onboardingDone = previousOnboardingDone;
       data.markers.forEach(function (marker, index) { marker.inStock = previousStock[index]; });
+      throw error;
+    }
+    return data;
+  }
+
+  function getBrandKitOptions(brand) {
+    const data = getState();
+    const brandMarkers = data.markers.filter(function (marker) {
+      return marker.brand === brand && String(marker.id || "").indexOf("marker-custom-") !== 0;
+    });
+    const availableCount = brandMarkers.length;
+    const sizes = KIT_PACK_SIZES.filter(function (size) { return size <= availableCount; });
+    return {
+      shadeCount: availableCount,
+      sizes: sizes.length || !availableCount ? sizes : [availableCount]
+    };
+  }
+
+  function createBrandKit(brand, size, title) {
+    const data = getState();
+    const cleanBrand = String(brand || "").trim();
+    const packSize = Number(size);
+    const cleanTitle = String(title || "").trim();
+    if (!cleanBrand || data.brands.indexOf(cleanBrand) === -1) {
+      throw new RangeError("Marker brand was not found.");
+    }
+    if (!cleanTitle || cleanTitle.length > 120) {
+      throw new TypeError("Kit title must contain 1 to 120 characters.");
+    }
+    if (!Number.isInteger(packSize) || packSize < 1 || packSize > 240) {
+      throw new TypeError("Kit size must be a positive integer no greater than 240.");
+    }
+    const options = getBrandKitOptions(cleanBrand);
+    if (!options.shadeCount || options.sizes.indexOf(packSize) === -1) {
+      throw new RangeError("Kit size exceeds the available shades for this brand.");
+    }
+    const brandMarkers = data.markers.filter(function (marker) {
+      return marker.brand === cleanBrand && String(marker.id || "").indexOf("marker-custom-") !== 0;
+    });
+    const markersToOwn = brandMarkers.slice(0, packSize);
+    const kit = {
+      id: "kit-" + Date.now().toString(36) + "-" + data.kits.length.toString(36),
+      brand: cleanBrand,
+      size: packSize,
+      title: cleanTitle
+    };
+    const previousKits = data.kits;
+    const previousOnboardingDone = data.onboardingDone;
+    const previousStock = markersToOwn.map(function (marker) { return marker.inStock; });
+    data.kits = data.kits.concat([kit]);
+    markersToOwn.forEach(function (marker) { marker.inStock = true; });
+    data.onboardingDone = true;
+    try {
+      saveState();
+    } catch (error) {
+      data.kits = previousKits;
+      data.onboardingDone = previousOnboardingDone;
+      markersToOwn.forEach(function (marker, index) { marker.inStock = previousStock[index]; });
       throw error;
     }
     return data;
@@ -914,6 +1049,20 @@
       throw error;
     }
     return cleanName;
+  }
+
+  function setUserAvatar(avatar) {
+    if (!isValidUserAvatar(avatar)) throw new TypeError("User avatar must be a supported preset or a JPEG data URL.");
+    const data = getState();
+    const previousAvatar = data.userAvatar;
+    data.userAvatar = avatar;
+    try {
+      saveState();
+    } catch (error) {
+      data.userAvatar = previousAvatar;
+      throw error;
+    }
+    return data;
   }
 
   function setBookCustomCover(bookId, dataUrl) {
@@ -1008,6 +1157,9 @@
           (!Number.isSafeInteger(value.contributionProClaimed) || value.contributionProClaimed < 0)) ||
         (Object.prototype.hasOwnProperty.call(value, "authorName") &&
           (typeof value.authorName !== "string" || value.authorName.length > 80)) ||
+        (Object.prototype.hasOwnProperty.call(value, "userAvatar") && !isValidUserAvatar(value.userAvatar)) ||
+        (Object.prototype.hasOwnProperty.call(value, "kits") &&
+          (!Array.isArray(value.kits) || !value.kits.every(isValidKit))) ||
         (Object.prototype.hasOwnProperty.call(value, "proExpiresAt") &&
           value.proExpiresAt !== null && typeof value.proExpiresAt !== "string")) return false;
     return !Array.isArray(value.artworks) || value.artworks.every(function (artwork) {
@@ -1792,8 +1944,11 @@
     mergeRemoteCatalogBooks: mergeRemoteCatalogBooks,
     mergeRemoteCatalogMarkers: mergeRemoteCatalogMarkers,
     updateOwnedKits: updateOwnedKits,
+    getBrandKitOptions: getBrandKitOptions,
+    createBrandKit: createBrandKit,
     addCustomBrand: addCustomBrand,
     setAuthorName: setAuthorName,
+    setUserAvatar: setUserAvatar,
     setBookCustomCover: setBookCustomCover,
     toggleMarkerStock: toggleMarkerStock,
     toggleMarkerDry: toggleMarkerDry,

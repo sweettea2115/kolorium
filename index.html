@@ -200,43 +200,14 @@
       <section id="view-profile" class="view-section" data-view="profile" aria-label="Профиль" hidden>
         <div class="section-heading"><div><p class="eyebrow">МОЯ КОЛЛЕКЦИЯ</p><h1>Профиль</h1></div></div>
         <div id="profile-language-switcher" class="language-switcher" aria-label="Язык"></div>
-        <section class="creative-rhythm-card" aria-labelledby="creative-rhythm-title">
-          <div class="creative-rhythm-heading">
-            <div><p class="eyebrow">БЕЗ СПЕШКИ</p><h2 id="creative-rhythm-title">Творческий ритм</h2></div>
-            <label class="weekly-goal-control" for="weekly-goal-days"><span>Цель в неделю</span>
-              <select id="weekly-goal-days" aria-label="Цель творческих дней в неделю">
-                <option value="2">2</option><option value="3">3</option><option value="4">4</option>
-                <option value="5">5</option><option value="6">6</option><option value="7">7</option>
-              </select>
-            </label>
-          </div>
-          <div class="creative-days-total"><strong id="creative-days-count">0</strong><span>Творческих дней</span></div>
-          <div id="creative-week-days" class="creative-week-days" aria-label="Творческие дни недели"></div>
-          <p id="creative-rhythm-subtitle" class="creative-rhythm-subtitle"></p>
-        </section>
-        <section class="profile-auth-card" aria-labelledby="profile-auth-title">
-          <div class="profile-auth-copy"><h2 id="profile-auth-title">Облачная копия</h2><p id="profile-auth-status"></p></div>
-          <div class="profile-auth-actions">
-            <button id="btn-auth-sync" class="secondary-button" type="button"></button>
-            <button id="btn-auth-signout" class="text-button" type="button" hidden>Выйти</button>
-          </div>
-        </section>
-        <section id="profile-seasonal-badges" class="profile-seasonal-badges" aria-labelledby="profile-seasonal-title" hidden>
-          <div class="achievement-heading"><h2 id="profile-seasonal-title">Сезонные знаки</h2></div>
-          <div id="seasonal-badge-list" class="seasonal-badge-list"></div>
-        </section>
-        <section class="kits-card" aria-labelledby="owned-kits-title">
-          <div class="kits-card-heading"><div><h2 id="owned-kits-title">Мои наборы</h2><p>Бренды маркеров и карандашей, которые у тебя есть</p></div>
-            <button id="btn-open-add-kit" class="secondary-button" type="button">+ Новый набор</button></div>
-          <div id="owned-kits-list" class="owned-kits-list"></div>
-          <button id="btn-open-onboarding" class="text-button" type="button">Изменить стартовую коллекцию</button>
-        </section>
-        <aside id="cloud-profile-notice" class="cloud-notice cloud-profile-notice" hidden></aside>
         <div class="profile-card">
-          <div class="profile-avatar" aria-hidden="true">К</div>
+          <button id="profile-avatar" class="profile-avatar" type="button" aria-label="Изменить аватар" aria-haspopup="dialog">
+            <span id="profile-avatar-face" class="profile-avatar-face" aria-hidden="true">Х</span>
+            <span class="profile-avatar-camera" aria-hidden="true">📷</span>
+          </button>
           <div class="profile-name-editor">
-            <h2>Моя палитра</h2>
-            <p>Маркеры и их состояние</p>
+            <h2 id="profile-author-display">Художник</h2>
+            <p>Профиль автора</p>
             <label for="profile-author-name">Имя автора</label>
             <div class="profile-author-actions">
               <input id="profile-author-name" type="text" maxlength="80" autocomplete="nickname" placeholder="Имя в ленте">
@@ -265,6 +236,38 @@
           </div>
           <button id="btn-profile-pro" class="primary-button" type="button"></button>
         </section>
+        <section class="creative-rhythm-card" aria-labelledby="creative-rhythm-title">
+          <div class="creative-rhythm-heading">
+            <div><p class="eyebrow">БЕЗ СПЕШКИ</p><h2 id="creative-rhythm-title">Творческий ритм</h2></div>
+            <label class="weekly-goal-control" for="weekly-goal-days"><span>Цель в неделю</span>
+              <select id="weekly-goal-days" aria-label="Цель творческих дней в неделю">
+                <option value="2">2</option><option value="3">3</option><option value="4">4</option>
+                <option value="5">5</option><option value="6">6</option><option value="7">7</option>
+              </select>
+            </label>
+          </div>
+          <div class="creative-days-total"><strong id="creative-days-count">0</strong><span>Творческих дней</span></div>
+          <div id="creative-week-days" class="creative-week-days" aria-label="Творческие дни недели"></div>
+          <p id="creative-rhythm-subtitle" class="creative-rhythm-subtitle"></p>
+        </section>
+        <section class="profile-auth-card" aria-labelledby="profile-auth-title">
+          <div class="profile-auth-copy"><h2 id="profile-auth-title">Облачная копия</h2><p id="profile-auth-status"></p></div>
+          <div class="profile-auth-actions">
+            <button id="btn-auth-sync" class="secondary-button" type="button"></button>
+            <button id="btn-auth-signout" class="text-button" type="button" hidden>Выйти</button>
+          </div>
+        </section>
+        <section class="kits-card" aria-labelledby="owned-kits-title">
+          <div class="kits-card-heading"><div><h2 id="owned-kits-title">Мои наборы</h2><p>Бренды маркеров и карандашей, которые у тебя есть</p></div>
+            <button id="btn-open-add-kit" class="secondary-button" type="button">+ Новый набор</button></div>
+          <div id="owned-kits-list" class="owned-kits-list"></div>
+          <button id="btn-open-onboarding" class="text-button" type="button">Изменить стартовую коллекцию</button>
+        </section>
+        <section id="profile-seasonal-badges" class="profile-seasonal-badges" aria-labelledby="profile-seasonal-title" hidden>
+          <div class="achievement-heading"><h2 id="profile-seasonal-title">Сезонные знаки</h2></div>
+          <div id="seasonal-badge-list" class="seasonal-badge-list"></div>
+        </section>
+        <aside id="cloud-profile-notice" class="cloud-notice cloud-profile-notice" hidden></aside>
         <div class="stats-grid">
           <div class="stat-card"><span class="stat-icon total-icon">✦</span><strong id="stat-total">0</strong><span>Всего маркеров</span></div>
           <div class="stat-card"><span class="stat-icon stock-icon">✓</span><strong id="stat-instock">0</strong><span>В наличии</span></div>
@@ -440,15 +443,51 @@
       </section>
     </div>
 
+    <div id="modal-avatar-picker" class="modal-backdrop" hidden>
+      <section class="modal-card avatar-picker-card" role="dialog" aria-modal="true" aria-labelledby="modal-avatar-picker-title">
+        <div class="modal-heading">
+          <div><p class="eyebrow">ПРОФИЛЬ АВТОРА</p><h2 id="modal-avatar-picker-title">Выбери аватар</h2></div>
+          <button class="icon-button" type="button" data-modal-close aria-label="Закрыть">×</button>
+        </div>
+        <button id="btn-upload-avatar" class="secondary-button avatar-upload-button" type="button">📷 Загрузить фото</button>
+        <input id="avatar-image-file" type="file" accept="image/*" hidden>
+        <p class="avatar-picker-label">Или выбери рисунок</p>
+        <div class="avatar-presets" role="group" aria-label="Готовые аватары">
+          <button class="avatar-preset" type="button" data-user-avatar="palette" aria-label="Палитра">
+            <span aria-hidden="true">🎨</span><small>Палитра</small>
+          </button>
+          <button class="avatar-preset" type="button" data-user-avatar="marker" aria-label="Маркер">
+            <span aria-hidden="true">🖍️</span><small>Маркер</small>
+          </button>
+          <button class="avatar-preset" type="button" data-user-avatar="brush" aria-label="Кисть">
+            <span aria-hidden="true">🖌️</span><small>Кисть</small>
+          </button>
+          <button class="avatar-preset" type="button" data-user-avatar="fox" aria-label="Лисёнок">
+            <span aria-hidden="true">🦊</span><small>Лисёнок</small>
+          </button>
+          <button class="avatar-preset" type="button" data-user-avatar="cat" aria-label="Кот">
+            <span aria-hidden="true">🐈</span><small>Кот</small>
+          </button>
+          <button class="avatar-preset" type="button" data-user-avatar="star" aria-label="Звезда">
+            <span aria-hidden="true">🌟</span><small>Звезда</small>
+          </button>
+        </div>
+        <p id="avatar-picker-feedback" class="inline-feedback avatar-picker-feedback" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+
     <div id="modal-add-kit" class="modal-backdrop" hidden>
       <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-add-kit-title">
         <div class="modal-heading"><div><p class="eyebrow">МОЯ ПАЛИТРА</p><h2 id="modal-add-kit-title">Добавить набор</h2></div>
           <button class="icon-button" type="button" data-modal-close aria-label="Закрыть">×</button></div>
         <form id="form-add-kit">
           <label class="form-label" for="kit-brand-select">Бренд набора</label>
-          <select id="kit-brand-select"></select>
-          <label class="form-label" for="kit-custom-brand">Или свой бренд</label>
-          <input id="kit-custom-brand" type="text" maxlength="60" placeholder="Название бренда">
+          <select id="kit-brand-select" required></select>
+          <p id="kit-brand-shade-count" class="kit-brand-shade-count"></p>
+          <span class="form-label">Размер набора</span>
+          <div id="kit-pack-sizes" class="kit-pack-sizes" role="group" aria-label="Размер набора"></div>
+          <label class="form-label" for="kit-title">Название набора</label>
+          <input id="kit-title" type="text" maxlength="120" placeholder="Например: GuangNa — Набор 120 цветов" required>
           <p id="kit-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
           <div class="modal-actions">
             <button class="secondary-button" type="button" data-modal-close>Отмена</button>
