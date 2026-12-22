@@ -6,3 +6,6 @@ android/build/
 android/capacitor-cordova-android-plugins/build/
 kolorium-release.keystore
 SIGNING_INFO.txt
+
+scripts/.mm_cache.json
+scripts/*.sql

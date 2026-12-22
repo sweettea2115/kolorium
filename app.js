@@ -18,7 +18,7 @@
 
     const db = window.KoloriumDB;
     const i18n = window.KoloriumI18n;
-    const achievementToast = document.getElementById("achievement-toast");
+    const achievementToast = getEl("achievement-toast");
     const achievementToastQueue = [];
     let achievementToastActive = false;
     let cloudNoticeTimer = null;
@@ -45,6 +45,7 @@
     let state = db.init();
     let activeTab = "books";
     let activeBrand = "All";
+    let activeKitBrand = null;
     let activeCatalogSeries = "Все";
     let activeCatalogMood = "Все";
     let currentBookId = null;
@@ -88,165 +89,191 @@
       { id: "star", emoji: "🌟" }
     ];
 
+    function getEl(id) {
+      const el = document.getElementById(id);
+      if (!el) console.warn("KOLORIUM: missing DOM element #" + id);
+      return el;
+    }
+    function getQs(sel) {
+      const el = document.querySelector(sel);
+      if (!el) console.warn("KOLORIUM: missing DOM element " + sel);
+      return el;
+    }
+
     const elements = {
-      headerSubtitle: document.getElementById("header-subtitle"),
-      back: document.getElementById("btn-back"),
-      booksList: document.getElementById("books-list"),
-      bookDetail: document.getElementById("book-detail-view"),
-      detailBookCover: document.getElementById("detail-book-cover"),
-      bookCoverFile: document.getElementById("book-cover-file"),
-      bookCoverFeedback: document.getElementById("book-cover-feedback"),
-      pageDetail: document.getElementById("page-detail-view"),
-      detailTitle: document.getElementById("detail-book-title"),
-      detailProgressLabel: document.getElementById("detail-progress-label"),
-      detailProgressBar: document.getElementById("detail-progress-bar"),
-      pagesGrid: document.getElementById("pages-grid"),
-      pageDetailTitle: document.getElementById("page-detail-title"),
-      pageStatus: document.getElementById("page-status-select"),
-      pageCodesList: document.getElementById("page-codes-list"),
-      seedCodes: document.getElementById("btn-seed-demo-codes"),
-      brandFilters: document.getElementById("brand-filters"),
-      markerSearch: document.getElementById("marker-search"),
-      filterInStock: document.getElementById("filter-instock"),
-      markersList: document.getElementById("markers-list"),
-      markerCount: document.getElementById("marker-count"),
-      markerToolbarFeedback: document.getElementById("marker-toolbar-feedback"),
-      booksHeading: document.querySelector("#view-books > .section-heading"),
-      addMarkerModal: document.getElementById("modal-add-marker"),
-      addMarkerForm: document.getElementById("form-add-marker"),
-      customMarkerBrand: document.getElementById("custom-marker-brand"),
-      customMarkerCode: document.getElementById("custom-marker-code"),
-      customMarkerName: document.getElementById("custom-marker-name"),
-      customMarkerColor: document.getElementById("custom-marker-color"),
-      customMarkerHex: document.getElementById("custom-marker-hex"),
-      customMarkerFeedback: document.getElementById("custom-marker-feedback"),
-      modal: document.getElementById("modal-add-book"),
-      bookTitleInput: document.getElementById("book-title"),
-      catalogSearch: document.getElementById("catalog-search"),
-      catalogFilters: document.getElementById("catalog-series-filters"),
-      catalogMoodFilters: document.getElementById("catalog-mood-filters"),
-      catalogList: document.getElementById("catalog-book-list"),
-      catalogFeedback: document.getElementById("catalog-feedback"),
-      paywallModal: document.getElementById("modal-pro-paywall"),
-      purchaseFeedback: document.getElementById("pro-purchase-feedback"),
-      promoFeedback: document.getElementById("promo-feedback"),
-      scanModal: document.getElementById("modal-scan-strip"),
-      scanFile: document.getElementById("scan-strip-file"),
-      scanCanvas: document.getElementById("scan-canvas"),
-      scanSquareCount: document.getElementById("scan-square-count"),
-      scanRowButton: document.getElementById("btn-sample-scan-row"),
-      scanPreview: document.getElementById("scan-swatch-preview"),
-      scanFeedback: document.getElementById("scan-feedback"),
-      saveScanButton: document.getElementById("btn-save-scan-swatches"),
-      publishFeedback: document.getElementById("publish-feedback"),
-      addWorkModal: document.getElementById("modal-add-work"),
-      workBook: document.getElementById("work-book"),
-      workPage: document.getElementById("work-page"),
-      workPhoto: document.getElementById("work-photo"),
-      workFeedback: document.getElementById("work-feedback"),
-      galleryEmpty: document.getElementById("gallery-empty"),
-      galleryGrid: document.getElementById("gallery-grid"),
-      galleryDoneCount: document.getElementById("gallery-done-count"),
-      personalGalleryPanel: document.getElementById("personal-gallery-panel"),
-      addWorkButton: document.getElementById("btn-open-add-work"),
-      communityFeedPanel: document.getElementById("community-feed-panel"),
-      communityFeedList: document.getElementById("community-feed-list"),
-      communityFeedFeedback: document.getElementById("community-feed-feedback"),
-      communityComposerModal: document.getElementById("modal-community-post"),
-      communityComposerForm: document.getElementById("form-community-post"),
-      communityAuthor: document.getElementById("community-author-name"),
-      communityBook: document.getElementById("community-book"),
-      communityPage: document.getElementById("community-page"),
-      communityMarkers: document.getElementById("community-markers"),
-      communityCaption: document.getElementById("community-caption"),
-      communityPhotoFile: document.getElementById("community-photo-file"),
-      communityPhotoPreview: document.getElementById("community-photo-preview"),
-      communityPostFeedback: document.getElementById("community-post-feedback"),
-      postCommentsModal: document.getElementById("modal-post-comments"),
-      postCommentsList: document.getElementById("post-comments-list"),
-      postCommentForm: document.getElementById("form-post-comment"),
-      commentAuthor: document.getElementById("comment-author-name"),
-      commentBody: document.getElementById("comment-body"),
-      postCommentFeedback: document.getElementById("post-comment-feedback"),
-      eyedropperModal: document.getElementById("modal-eyedropper"),
-      eyedropperFile: document.getElementById("eyedropper-file"),
-      eyedropperCanvas: document.getElementById("eyedropper-canvas"),
-      eyedropperSwatch: document.getElementById("eyedropper-swatch"),
-      eyedropperHex: document.getElementById("eyedropper-hex"),
-      eyedropperTargetBook: document.getElementById("eyedropper-target-book"),
-      eyedropperTargetPage: document.getElementById("eyedropper-target-page"),
-      eyedropperFeedback: document.getElementById("eyedropper-feedback"),
-      eyedropperMatches: document.getElementById("eyedropper-matches"),
-      pageTimerDisplay: document.getElementById("page-timer-display"),
-      pageTimerButton: document.getElementById("btn-page-timer"),
-      pageTimerFeedback: document.getElementById("page-timer-feedback"),
-      pageCodeFeedback: document.getElementById("page-code-feedback"),
-      importCodeModal: document.getElementById("modal-import-code"),
-      importCodeInput: document.getElementById("import-page-code"),
-      importCodeFeedback: document.getElementById("import-code-feedback"),
-      addSymbolModal: document.getElementById("modal-add-symbol"),
-      swapMarkerModal: document.getElementById("modal-swap-marker"),
-      symbolInput: document.getElementById("symbol-input"),
-      symbolColor: document.getElementById("symbol-color"),
-      symbolHex: document.getElementById("symbol-hex"),
-      swapMarkerList: document.getElementById("swap-marker-list"),
-      resetFeedback: document.getElementById("reset-feedback"),
-      checklistInStock: document.getElementById("checklist-in-stock"),
-      checklistToBuy: document.getElementById("checklist-to-buy"),
-      deskModeButton: document.getElementById("btn-desk-mode"),
-      deskModeFeedback: document.getElementById("desk-mode-feedback"),
-      backupFile: document.getElementById("backup-file-input"),
-      backupFeedback: document.getElementById("backup-feedback"),
-      languageSwitcher: document.getElementById("profile-language-switcher"),
-      profileAvatar: document.getElementById("profile-avatar"),
-      profileAvatarFace: document.getElementById("profile-avatar-face"),
-      avatarPickerModal: document.getElementById("modal-avatar-picker"),
-      avatarImageFile: document.getElementById("avatar-image-file"),
-      avatarUploadButton: document.getElementById("btn-upload-avatar"),
-      avatarPickerFeedback: document.getElementById("avatar-picker-feedback"),
-      profileAuthorName: document.getElementById("profile-author-name"),
-      profileAuthorDisplay: document.getElementById("profile-author-display"),
-      saveProfileAuthorName: document.getElementById("btn-save-author-name"),
-      profileAuthorFeedback: document.getElementById("profile-author-feedback"),
-      profileRankLabel: document.getElementById("profile-rank-label"),
-      profileXpLabel: document.getElementById("profile-xp-label"),
-      profileLevelProgress: document.getElementById("profile-level-progress"),
-      authWelcomeScreen: document.getElementById("auth-welcome-screen"),
-      authLanguageSwitcher: document.getElementById("auth-language-switcher"),
-      authEmailForm: document.getElementById("auth-email-form"),
-      authEmail: document.getElementById("auth-email"),
-      authFeedback: document.getElementById("auth-feedback"),
-      creativeDaysCount: document.getElementById("creative-days-count"),
-      creativeWeekDays: document.getElementById("creative-week-days"),
-      creativeRhythmSubtitle: document.getElementById("creative-rhythm-subtitle"),
-      weeklyGoalDays: document.getElementById("weekly-goal-days"),
-      profileAuthStatus: document.getElementById("profile-auth-status"),
-      authSyncButton: document.getElementById("btn-auth-sync"),
-      authSignoutButton: document.getElementById("btn-auth-signout"),
-      seasonalBadges: document.getElementById("profile-seasonal-badges"),
-      seasonalBadgeList: document.getElementById("seasonal-badge-list"),
-      themeWeekCard: document.getElementById("theme-week-card"),
-      digestPages: document.getElementById("monthly-digest-pages"),
-      digestShade: document.getElementById("monthly-digest-shade"),
-      communityThemePanel: document.getElementById("community-theme-panel"),
-      communityDigestPanel: document.getElementById("community-digest-panel"),
-      onboardingModal: document.getElementById("modal-onboarding"),
-      onboardingLanguageSwitcher: document.getElementById("onboarding-language-switcher"),
-      onboardingStepLanguage: document.getElementById("onboarding-step-language"),
-      onboardingStepKits: document.getElementById("onboarding-step-kits"),
-      onboardingBrandCards: document.getElementById("onboarding-brand-cards"),
-      onboardingFeedback: document.getElementById("onboarding-feedback"),
-      addKitModal: document.getElementById("modal-add-kit"),
-      kitBrandSelect: document.getElementById("kit-brand-select"),
-      kitPackSizes: document.getElementById("kit-pack-sizes"),
-      kitBrandShadeCount: document.getElementById("kit-brand-shade-count"),
-      kitTitleInput: document.getElementById("kit-title"),
-      kitFeedback: document.getElementById("kit-feedback"),
-      ownedKitsList: document.getElementById("owned-kits-list"),
-      cloudNotice: document.getElementById("cloud-notice"),
-      cloudNoticeMessage: document.getElementById("cloud-notice-message"),
-      cloudProfileNotice: document.getElementById("cloud-profile-notice"),
-      sharedPagesList: document.getElementById("shared-pages-list")
+      headerSubtitle: getEl("header-subtitle"),
+      back: getEl("btn-back"),
+      booksList: getEl("books-list"),
+      bookDetail: getEl("book-detail-view"),
+      detailBookCover: getEl("detail-book-cover"),
+      bookCoverFile: getEl("book-cover-file"),
+      bookCoverFeedback: getEl("book-cover-feedback"),
+      pageDetail: getEl("page-detail-view"),
+      detailTitle: getEl("detail-book-title"),
+      detailProgressLabel: getEl("detail-progress-label"),
+      detailProgressBar: getEl("detail-progress-bar"),
+      pagesGrid: getEl("pages-grid"),
+      pageDetailTitle: getEl("detail-book-title"),
+      pageStatus: getEl("page-status-select"),
+      pageCodesList: getEl("page-codes-list"),
+      seedCodes: getEl("btn-seed-demo-codes"),
+      brandFilters: getEl("brand-filters"),
+      markerSearch: getEl("marker-search"),
+      filterInStock: getEl("filter-instock"),
+      markersList: getEl("markers-list"),
+      markerCount: getEl("marker-count"),
+      markerToolbarFeedback: getEl("marker-toolbar-feedback"),
+      booksHeading: getQs("#view-books > .section-heading"),
+      addMarkerModal: getEl("modal-add-marker"),
+      addMarkerForm: getEl("form-add-marker"),
+      customMarkerBrand: getEl("custom-marker-brand"),
+      customMarkerCode: getEl("custom-marker-code"),
+      customMarkerName: getEl("custom-marker-name"),
+      customMarkerColor: getEl("custom-marker-color"),
+      customMarkerHex: getEl("custom-marker-hex"),
+      customMarkerFeedback: getEl("custom-marker-feedback"),
+      modal: getEl("modal-add-book"),
+      bookTitleInput: getEl("book-title"),
+      catalogSearch: getEl("catalog-search"),
+      catalogFilters: getEl("catalog-series-filters"),
+      catalogMoodFilters: getEl("catalog-mood-filters"),
+      catalogList: getEl("catalog-book-list"),
+      catalogFeedback: getEl("catalog-feedback"),
+      paywallModal: getEl("modal-pro-paywall"),
+      purchaseFeedback: getEl("pro-purchase-feedback"),
+      promoFeedback: getEl("promo-feedback"),
+      scanModal: getEl("modal-scan-strip"),
+      scanFile: getEl("scan-strip-file"),
+      scanCanvas: getEl("scan-canvas"),
+      scanSquareCount: getEl("scan-square-count"),
+      scanRowButton: getEl("btn-sample-scan-row"),
+      scanPreview: getEl("scan-swatch-preview"),
+      scanFeedback: getEl("scan-feedback"),
+      saveScanButton: getEl("btn-save-scan-swatches"),
+      publishFeedback: getEl("publish-feedback"),
+      addWorkModal: getEl("modal-add-work"),
+      workBook: getEl("work-book"),
+      workPage: getEl("work-page"),
+      workPhoto: getEl("work-photo"),
+      workFeedback: getEl("work-feedback"),
+      galleryEmpty: getEl("gallery-empty"),
+      galleryGrid: getEl("gallery-grid"),
+      galleryDoneCount: getEl("gallery-done-count"),
+      personalGalleryPanel: getEl("personal-gallery-panel"),
+      addWorkButton: getEl("btn-open-add-work"),
+      communityFeedPanel: getEl("community-feed-panel"),
+      communityFeedList: getEl("community-feed-list"),
+      communityFeedFeedback: getEl("community-feed-feedback"),
+      communityComposerModal: getEl("modal-community-post"),
+      communityComposerForm: getEl("form-community-post"),
+      communityAuthor: getEl("community-author-name"),
+      communityBook: getEl("community-book"),
+      communityPage: getEl("community-page"),
+      communityMarkers: getEl("community-markers"),
+      communityCaption: getEl("community-caption"),
+      communityPhotoFile: getEl("community-photo-file"),
+      communityPhotoPreview: getEl("community-photo-preview"),
+      communityPostFeedback: getEl("community-post-feedback"),
+      postCommentsModal: getEl("modal-post-comments"),
+      postCommentsList: getEl("post-comments-list"),
+      postCommentForm: getEl("form-post-comment"),
+      commentAuthor: getEl("comment-author-name"),
+      commentBody: getEl("comment-body"),
+      postCommentFeedback: getEl("post-comment-feedback"),
+      eyedropperModal: getEl("modal-eyedropper"),
+      eyedropperFile: getEl("eyedropper-file"),
+      eyedropperCanvas: getEl("eyedropper-canvas"),
+      eyedropperSwatch: getEl("eyedropper-swatch"),
+      eyedropperHex: getEl("eyedropper-hex"),
+      eyedropperTargetBook: getEl("eyedropper-target-book"),
+      eyedropperTargetPage: getEl("eyedropper-target-page"),
+      eyedropperFeedback: getEl("eyedropper-feedback"),
+      eyedropperMatches: getEl("eyedropper-matches"),
+      pageTimerDisplay: getEl("page-timer-display"),
+      pageTimerButton: getEl("btn-page-timer"),
+      pageTimerFeedback: getEl("page-timer-feedback"),
+      pageCodeFeedback: getEl("page-code-feedback"),
+      importCodeModal: getEl("modal-import-code"),
+      importCodeInput: getEl("import-page-code"),
+      importCodeFeedback: getEl("import-code-feedback"),
+      addSymbolModal: getEl("modal-add-symbol"),
+      swapMarkerModal: getEl("modal-swap-marker"),
+      symbolInput: getEl("symbol-input"),
+      symbolColor: getEl("symbol-color"),
+      symbolHex: getEl("symbol-hex"),
+      swapMarkerList: getEl("swap-marker-list"),
+      resetFeedback: getEl("reset-feedback"),
+      checklistInStock: getEl("checklist-in-stock"),
+      checklistToBuy: getEl("checklist-to-buy"),
+      deskModeButton: getEl("btn-desk-mode"),
+      deskModeFeedback: getEl("desk-mode-feedback"),
+      backupFile: getEl("backup-file-input"),
+      backupFeedback: getEl("backup-feedback"),
+      languageSwitcher: getEl("profile-language-switcher"),
+      profileAvatar: getEl("profile-avatar"),
+      profileAvatarFace: getEl("profile-avatar-face"),
+      avatarPickerModal: getEl("modal-avatar-picker"),
+      avatarImageFile: getEl("avatar-image-file"),
+      avatarUploadButton: getEl("btn-upload-avatar"),
+      avatarPickerFeedback: getEl("avatar-picker-feedback"),
+      profileAuthorName: getEl("profile-author-name"),
+      profileAuthorDisplay: getEl("profile-author-display"),
+      saveProfileAuthorName: getEl("btn-save-author-name"),
+      profileAuthorFeedback: getEl("profile-author-feedback"),
+      profileRankLabel: getEl("profile-rank-label"),
+      profileXpLabel: getEl("profile-xp-label"),
+      profileLevelProgress: getEl("profile-level-progress"),
+      authWelcomeScreen: getEl("auth-welcome-screen"),
+      authLanguageSwitcher: getEl("auth-language-switcher"),
+      authEmailForm: getEl("auth-email-form"),
+      authEmail: getEl("auth-email"),
+      authFeedback: getEl("auth-feedback"),
+      creativeDaysCount: getEl("creative-days-count"),
+      creativeWeekDays: getEl("creative-week-days"),
+      creativeRhythmSubtitle: getEl("creative-rhythm-subtitle"),
+      weeklyGoalDays: getEl("weekly-goal-days"),
+      profileAuthStatus: getEl("profile-auth-status"),
+      authSyncButton: getEl("btn-auth-sync"),
+      authSignoutButton: getEl("btn-auth-signout"),
+      seasonalBadges: getEl("profile-seasonal-badges"),
+      seasonalBadgeList: getEl("seasonal-badge-list"),
+      themeWeekCard: getEl("theme-week-card"),
+      digestPages: getEl("monthly-digest-pages"),
+      digestShade: getEl("monthly-digest-shade"),
+      communityThemePanel: getEl("community-theme-panel"),
+      communityDigestPanel: getEl("community-digest-panel"),
+      onboardingModal: getEl("modal-onboarding"),
+      onboardingLanguageSwitcher: getEl("onboarding-language-switcher"),
+      onboardingStepLanguage: getEl("onboarding-step-language"),
+      onboardingStepKits: getEl("onboarding-step-kits"),
+      onboardingBrandCards: getEl("onboarding-brand-cards"),
+      onboardingFeedback: getEl("onboarding-feedback"),
+      addKitModal: getEl("modal-add-kit"),
+      kitBrandSelect: getEl("kit-brand-select"),
+      kitPackSizes: getEl("kit-pack-sizes"),
+      kitBrandShadeCount: getEl("kit-brand-shade-count"),
+      kitTitleInput: getEl("kit-title"),
+      kitFeedback: getEl("kit-feedback"),
+      ownedKitsList: getEl("owned-kits-list"),
+      cloudNotice: getEl("cloud-notice"),
+      cloudNoticeMessage: getEl("cloud-notice-message"),
+      cloudProfileNotice: getEl("cloud-profile-notice"),
+      sharedPagesList: getEl("shared-pages-list"),
+      segmentBooks: getQs('.segment-pill[data-tab="books"]'),
+      segmentMarkers: getQs('.segment-pill[data-tab="kits"]'),
+      topSegmentedNav: getQs(".top-segmented-nav"),
+      kitsList: getEl("kits-list"),
+      kitsBrandFilter: getEl("kits-brand-filter"),
+      fabMarkerCatalog: getEl("btn-fab-marker-catalog"),
+      bottomSheetMarkerCatalog: getEl("bottom-sheet-marker-catalog"),
+      bottomSheetAddBook: getEl("bottom-sheet-add-book"),
+      catalogBrandCards: getEl("catalog-brand-cards"),
+      markerCatalogSearch: getEl("marker-catalog-search"),
+      markerCatalogList: getEl("marker-catalog-list"),
+      addBookSeriesPills: getEl("add-book-series-pills"),
+      addBookSearch: getEl("add-book-search"),
+      addBookCoverGrid: getEl("add-book-cover-grid"),
+      addBookCustomBtn: getEl("btn-add-book-custom")
     };
 
     function localizedBookTitle(book) {
@@ -439,6 +466,7 @@
 
     function renderKitManager() {
       elements.ownedKitsList.innerHTML = "";
+      elements.ownedKitsList.className = "owned-kit-grid";
       const brandKits = Array.isArray(state.kits) ? state.kits : [];
       const legacyBrands = (state.ownedKits || []).filter(function (brand) {
         return !brandKits.some(function (kit) { return kit.brand === brand; });
@@ -447,23 +475,52 @@
         const empty = document.createElement("p");
         empty.className = "kits-empty";
         empty.textContent = i18n.t("Пока нет наборов. Добавь свой первый!");
+        empty.style.gridColumn = "1 / -1";
         elements.ownedKitsList.appendChild(empty);
         return;
       }
       brandKits.forEach(function (kit) {
         const card = document.createElement("article");
-        card.className = "owned-kit";
+        card.className = "owned-kit-card";
+        const preview = document.createElement("div");
+        preview.className = "kit-cover-preview";
+        const img = document.createElement("img");
+        img.src = renderKitCoverPreview(kit);
+        img.alt = kit.title;
+        preview.appendChild(img);
+        const label = document.createElement("span");
+        label.className = "kit-cover-label";
+        label.textContent = kit.title;
+        preview.appendChild(label);
+        card.appendChild(preview);
         const name = document.createElement("strong");
         name.textContent = kit.title;
         const count = document.createElement("span");
         count.textContent = kit.brand + " · " + i18n.formatSwatchCount(kit.size);
+        const actions = document.createElement("div");
+        actions.className = "owned-kit-card-actions";
+        const viewBtn = document.createElement("button");
+        viewBtn.type = "button";
+        viewBtn.textContent = "Открыть";
+        viewBtn.className = "secondary-button";
+        actions.appendChild(viewBtn);
         card.appendChild(name);
         card.appendChild(count);
+        card.appendChild(actions);
         elements.ownedKitsList.appendChild(card);
       });
       legacyBrands.forEach(function (brand) {
         const card = document.createElement("article");
-        card.className = "owned-kit";
+        card.className = "owned-kit-card";
+        const preview = document.createElement("div");
+        preview.className = "kit-cover-preview";
+        preview.style.background = "var(--bg-subtle)";
+        preview.style.display = "flex";
+        preview.style.alignItems = "center";
+        preview.style.justifyContent = "center";
+        preview.textContent = "🖍️";
+        preview.style.fontSize = "24px";
+        card.appendChild(preview);
         const name = document.createElement("strong");
         name.textContent = brand;
         const count = document.createElement("span");
@@ -474,6 +531,116 @@
         card.appendChild(count);
         elements.ownedKitsList.appendChild(card);
       });
+    }
+
+    function kitBoxFaceColors(kit) {
+      const swatches = [];
+      (kit.codes || []).slice(0, 6).forEach(function (code) {
+        const marker = db.findMarkerByBrandCode(kit.brand, code);
+        swatches.push(marker ? marker.hex : "#CCCCCC");
+      });
+      while (swatches.length < 6) swatches.push("#F5F2EE");
+      return swatches;
+    }
+
+    function renderKitBoxCover(kit) {
+      const colors = kitBoxFaceColors(kit);
+      const box = document.createElement("div");
+      box.className = "kit-box";
+      box.style.setProperty("--c1", colors[0]);
+      box.style.setProperty("--c2", colors[1]);
+      box.style.setProperty("--c3", colors[2]);
+      box.style.setProperty("--c4", colors[3]);
+      box.style.setProperty("--c5", colors[4]);
+      box.style.setProperty("--c6", colors[5]);
+      box.innerHTML =
+        '<div class="kit-box-face kit-box-front">' +
+        '<div class="kit-box-title">' + escapeHtml(kit.title) + '</div>' +
+        '<div class="kit-box-swatch-row">' +
+        '<span class="kit-box-swatch" style="background:var(--c1)"></span>' +
+        '<span class="kit-box-swatch" style="background:var(--c2)"></span>' +
+        '<span class="kit-box-swatch" style="background:var(--c3)"></span>' +
+        '<span class="kit-box-swatch" style="background:var(--c4)"></span>' +
+        '<span class="kit-box-swatch" style="background:var(--c5)"></span>' +
+        '<span class="kit-box-swatch" style="background:var(--c6)"></span>' +
+        '</div>' +
+        '</div>' +
+        '<div class="kit-box-face kit-box-top"></div>' +
+        '<div class="kit-box-face kit-box-right"></div>';
+      return box;
+    }
+
+    function renderKits() {
+      elements.kitsList.innerHTML = "";
+      const kits = Array.isArray(state.kits) ? state.kits : [];
+      const brands = Array.from(new Set(kits.map(function (kit) { return kit.brand; }))).sort();
+      if (!kits.length) {
+        const empty = document.createElement("p");
+        empty.className = "kits-empty";
+        empty.textContent = i18n.t("Пока нет наборов. Добавь свой первый!");
+        empty.style.gridColumn = "1 / -1";
+        elements.kitsList.appendChild(empty);
+        return;
+      }
+      if (activeKitBrand) {
+        const brandKits = kits.filter(function (kit) { return kit.brand === activeKitBrand; });
+        const back = document.createElement("button");
+        back.type = "button";
+        back.className = "kits-back-button";
+        back.textContent = "‹ " + escapeHtml(activeKitBrand);
+        back.addEventListener("click", function () {
+          activeKitBrand = null;
+          renderKits();
+        });
+        elements.kitsList.appendChild(back);
+        const heading = document.createElement("h2");
+        heading.textContent = escapeHtml(activeKitBrand);
+        elements.kitsList.appendChild(heading);
+        brandKits.forEach(function (kit) {
+          const card = document.createElement("article");
+          card.className = "kit-card";
+          card.appendChild(renderKitBoxCover(kit));
+          const info = document.createElement("div");
+          info.className = "kit-card-info";
+          const title = document.createElement("strong");
+          title.textContent = kit.title;
+          const count = document.createElement("span");
+          count.textContent = kit.codes.length + " цветов";
+          info.appendChild(title);
+          info.appendChild(count);
+          card.appendChild(info);
+          elements.kitsList.appendChild(card);
+        });
+        return;
+      }
+      elements.kitsBrandFilter.hidden = false;
+      brands.forEach(function (brand) {
+        const brandKits = kits.filter(function (kit) { return kit.brand === brand; });
+        const section = document.createElement("section");
+        section.className = "kit-brand-section";
+        const brandBtn = document.createElement("button");
+        brandBtn.type = "button";
+        brandBtn.className = "kit-brand-button";
+        brandBtn.textContent = escapeHtml(brand) + " (" + brandKits.length + ")";
+        brandBtn.addEventListener("click", function () {
+          activeKitBrand = brand;
+          renderKits();
+        });
+        section.appendChild(brandBtn);
+        const grid = document.createElement("div");
+        grid.className = "kit-box-grid";
+        brandKits.forEach(function (kit) {
+          grid.appendChild(renderKitBoxCover(kit));
+        });
+        section.appendChild(grid);
+        elements.kitsList.appendChild(section);
+      });
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
     }
 
     function getAvailableKitSizes(brand) {
@@ -511,7 +678,62 @@
         button.textContent = String(size);
         elements.kitPackSizes.appendChild(button);
       });
+      // Render kit presets for this brand
+      try {
+        const presets = (db.getKitPresets && db.getKitPresets()) || [];
+        const brandPresets = presets.filter(function (p) { return p.brand === brand; });
+        if (brandPresets.length) {
+          const sep = document.createElement("div");
+          sep.className = "kit-presets-label";
+          sep.textContent = "Готовые наборы:";
+          elements.kitPackSizes.appendChild(sep);
+          brandPresets.forEach(function (preset) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "kit-size-pill kit-preset-pill";
+            btn.dataset.kitSize = String(preset.size);
+            btn.title = preset.codes.length + " цветов";
+            btn.textContent = preset.title;
+            btn.setAttribute("aria-pressed", selectedKitSize === preset.size ? "true" : "false");
+            btn.addEventListener("click", function () {
+              selectedKitSize = preset.size;
+              elements.kitTitleInput.value = preset.title;
+              kitTitleManuallyEdited = true;
+              renderKitPackSizes(selectedKitSize);
+            });
+            elements.kitPackSizes.appendChild(btn);
+          });
+        }
+      } catch (error) {
+        console.warn("Could not render kit presets.", error);
+      }
       updateKitTitleSuggestion();
+    }
+
+    function renderKitCoverPreview(kit) {
+      if (!kit || !kit.codes || !kit.codes.length) return "";
+      const swatchSize = 22;
+      const gap = 4;
+      const cols = 6;
+      const rows = Math.ceil(kit.codes.length / cols);
+      const pad = 18;
+      const width = pad * 2 + cols * swatchSize + (cols - 1) * gap;
+      const height = pad * 2 + rows * swatchSize + (rows - 1) * gap + 52;
+      const parts = [];
+      parts.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '">');
+      parts.push('<rect width="100%" height="100%" fill="#F5F2EE" rx="12"/>');
+      parts.push('<rect x="' + pad + '" y="' + pad + '" width="' + (width - pad * 2) + '" height="' + (height - pad * 2 - 52) + '" fill="#FFFFFF" stroke="#C97A7E" stroke-width="2" rx="8"/>');
+      kit.codes.slice(0, cols * rows).forEach(function (code, i) {
+        const marker = db.findMarkerByBrandCode(kit.brand, code);
+        const hex = marker ? marker.hex : "#CCCCCC";
+        const cx = pad + (i % cols) * (swatchSize + gap) + swatchSize / 2;
+        const cy = pad + 10 + Math.floor(i / cols) * (swatchSize + gap) + swatchSize / 2;
+        parts.push('<rect x="' + (cx - swatchSize / 2) + '" y="' + (cy - swatchSize / 2) + '" width="' + swatchSize + '" height="' + swatchSize + '" fill="' + hex + '" stroke="#FFFFFF" stroke-width="1" rx="3"/>');
+      });
+      parts.push('<text x="' + (width / 2) + '" y="' + (height - 24) + '" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1D1B">' + kit.title + '</text>');
+      parts.push('<text x="' + (width / 2) + '" y="' + (height - 8) + '" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#6B6358">' + kit.brand + " · " + kit.codes.length + " цветов" + '</text>');
+      parts.push('</svg>');
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(parts.join(""));
     }
 
     function renderOnboardingBrands() {
@@ -884,12 +1106,12 @@
       activeCatalogMood = "Все";
       elements.catalogSearch.value = "";
       elements.catalogFeedback.textContent = "";
-      document.getElementById("panel-catalog").hidden = false;
-      document.getElementById("panel-custom").hidden = true;
-      document.getElementById("tab-catalog").classList.add("active");
-      document.getElementById("tab-catalog").setAttribute("aria-selected", "true");
-      document.getElementById("tab-custom").classList.remove("active");
-      document.getElementById("tab-custom").setAttribute("aria-selected", "false");
+      getEl("panel-catalog").hidden = false;
+      getEl("panel-custom").hidden = true;
+      getEl("tab-catalog").classList.add("active");
+      getEl("tab-catalog").setAttribute("aria-selected", "true");
+      getEl("tab-custom").classList.remove("active");
+      getEl("tab-custom").setAttribute("aria-selected", "false");
       renderCatalogFilters();
       renderCatalogMoodFilters();
       renderCatalog();
@@ -1114,7 +1336,7 @@
 
     function loadCommunityPosts() {
       elements.communityFeedFeedback.textContent = i18n.t("Загрузка ленты…");
-      const refreshButton = document.getElementById("btn-refresh-community");
+      const refreshButton = getEl("btn-refresh-community");
       refreshButton.disabled = true;
       return window.KoloriumCloud.fetchCommunityPosts(25).then(function (rows) {
         renderCommunityPosts(rows);
@@ -1139,10 +1361,10 @@
     function setGalleryView(viewName) {
       activeGalleryView = viewName === "community" ? "community" : "personal";
       const personal = activeGalleryView === "personal";
-      document.getElementById("btn-gallery-personal").classList.toggle("active", personal);
-      document.getElementById("btn-gallery-personal").setAttribute("aria-selected", personal ? "true" : "false");
-      document.getElementById("btn-gallery-community").classList.toggle("active", !personal);
-      document.getElementById("btn-gallery-community").setAttribute("aria-selected", personal ? "false" : "true");
+      getEl("btn-gallery-personal").classList.toggle("active", personal);
+      getEl("btn-gallery-personal").setAttribute("aria-selected", personal ? "true" : "false");
+      getEl("btn-gallery-community").classList.toggle("active", !personal);
+      getEl("btn-gallery-community").setAttribute("aria-selected", personal ? "false" : "true");
       elements.personalGalleryPanel.hidden = !personal;
       elements.communityFeedPanel.hidden = personal;
       elements.addWorkButton.hidden = !personal;
@@ -1311,7 +1533,7 @@
       const pageNumber = Number(elements.workPage.value);
       if (!book || !Number.isInteger(pageNumber) || pageNumber < 1) return;
       const seconds = getPageTimerSeconds(book.id, pageNumber);
-      document.getElementById("work-time").value = seconds ? i18n.formatTotalTime(seconds) : "";
+      getEl("work-time").value = seconds ? i18n.formatTotalTime(seconds) : "";
     }
 
     function compressWorkPhoto(file) {
@@ -1866,7 +2088,7 @@
       });
       elements.pageDetailTitle.textContent = i18n.t("Страница") + " " + currentPageNumber;
       elements.pageStatus.value = page.status || "none";
-      const publishButton = document.getElementById("btn-publish-page");
+      const publishButton = getEl("btn-publish-page");
       publishButton.disabled = Boolean(page.isPublished);
       publishButton.textContent = page.isPublished ? "Страница опубликована" : "Опубликовать в общую базу (+1 к Про)";
       renderPageTimer();
@@ -1949,8 +2171,8 @@
         const searchUrl = "https://yandex.ru/search/?text=" + encodeURIComponent(
           targetMarker.marker.brand + " маркеры " + targetMarker.marker.code
         );
-        document.getElementById("affiliate-marker-link").href = searchUrl;
-        document.getElementById("swap-affiliate-link").href = searchUrl;
+        getEl("affiliate-marker-link").href = searchUrl;
+        getEl("swap-affiliate-link").href = searchUrl;
       }
       elements.swapMarkerList.innerHTML = "";
       if (!alternatives.length) {
@@ -2023,8 +2245,8 @@
     function renderAchievements() {
       const achievements = db.getAchievements();
       const unlocked = achievements.filter(function (item) { return item.unlocked; }).length;
-      document.getElementById("achievement-progress").textContent = unlocked + " / " + achievements.length;
-      const grid = document.getElementById("achievement-grid");
+      getEl("achievement-progress").textContent = unlocked + " / " + achievements.length;
+      const grid = getEl("achievement-grid");
       grid.innerHTML = "";
       achievements.forEach(function (definition) {
         const isUnlocked = definition.unlocked;
@@ -2049,21 +2271,21 @@
     function renderAchievementDetail(achievementId) {
       const achievement = db.getAchievements().find(function (item) { return item.id === achievementId; });
       if (!achievement) return;
-      const modal = document.getElementById("modal-achievement-detail");
+      const modal = getEl("modal-achievement-detail");
       const current = achievement.id === "marathon_10h"
         ? Number(achievement.current.toFixed(1)) : achievement.current;
       const percentage = Math.min(100, Math.round(current / achievement.target * 100));
-      document.getElementById("achievement-detail-icon").textContent = achievement.icon;
-      document.getElementById("achievement-detail-title").textContent = i18n.t(achievement.titleKey);
-      document.getElementById("achievement-detail-status").textContent =
+      getEl("achievement-detail-icon").textContent = achievement.icon;
+      getEl("achievement-detail-title").textContent = i18n.t(achievement.titleKey);
+      getEl("achievement-detail-status").textContent =
         i18n.t(achievement.unlocked ? "Получено ✓" : "В процессе");
-      document.getElementById("achievement-detail-description").textContent = i18n.t(achievement.descKey);
-      document.getElementById("achievement-detail-xp").textContent =
+      getEl("achievement-detail-description").textContent = i18n.t(achievement.descKey);
+      getEl("achievement-detail-xp").textContent =
         i18n.t("Награда") + " · +" + achievement.xp + " XP";
-      document.getElementById("achievement-detail-progress-label").textContent = i18n.t("Прогресс");
-      document.getElementById("achievement-detail-progress-value").textContent =
+      getEl("achievement-detail-progress-label").textContent = i18n.t("Прогресс");
+      getEl("achievement-detail-progress-value").textContent =
         current + " / " + achievement.target;
-      const progress = document.getElementById("achievement-detail-progress");
+      const progress = getEl("achievement-detail-progress");
       progress.style.width = percentage + "%";
       progress.parentElement.setAttribute("aria-valuenow", String(percentage));
       modal.hidden = false;
@@ -2101,7 +2323,7 @@
           a.marker.brand.localeCompare(b.marker.brand) ||
           a.marker.code.localeCompare(b.marker.code);
       }).slice(0, 5);
-      const list = document.getElementById("top-markers-list");
+      const list = getEl("top-markers-list");
       list.innerHTML = "";
       if (!top.length) {
         const empty = document.createElement("p");
@@ -2129,7 +2351,7 @@
           list.appendChild(row);
         });
       }
-      document.getElementById("total-coloring-time").textContent =
+      getEl("total-coloring-time").textContent =
         i18n.formatTotalTime(state.totalTimerSeconds || 0);
     }
 
@@ -2224,9 +2446,9 @@
       elements.customMarkerColor.value = marker ? marker.hex : "#D9776C";
       elements.customMarkerHex.value = marker ? marker.hex : "#D9776C";
       elements.customMarkerFeedback.textContent = "";
-      document.getElementById("modal-add-marker-title").textContent =
+      getEl("modal-add-marker-title").textContent =
         i18n.t(marker ? "Редактировать маркер" : "Добавить маркер");
-      document.getElementById("btn-save-marker").textContent =
+      getEl("btn-save-marker").textContent =
         i18n.t(marker ? "Сохранить изменения" : "Добавить");
       elements.addMarkerModal.hidden = false;
       elements.customMarkerCode.focus();
@@ -2319,10 +2541,10 @@
       const themes = activeCommunityExtra === "themes";
       elements.communityThemePanel.hidden = !themes;
       elements.communityDigestPanel.hidden = themes;
-      document.getElementById("btn-community-themes").classList.toggle("active", themes);
-      document.getElementById("btn-community-themes").setAttribute("aria-selected", themes ? "true" : "false");
-      document.getElementById("btn-community-digest").classList.toggle("active", !themes);
-      document.getElementById("btn-community-digest").setAttribute("aria-selected", themes ? "false" : "true");
+      getEl("btn-community-themes").classList.toggle("active", themes);
+      getEl("btn-community-themes").setAttribute("aria-selected", themes ? "true" : "false");
+      getEl("btn-community-digest").classList.toggle("active", !themes);
+      getEl("btn-community-digest").setAttribute("aria-selected", themes ? "false" : "true");
     }
 
     function awardCurrentThemeBadge() {
@@ -2348,24 +2570,24 @@
         elements.profileAuthorName.value = state.authorName || "";
       }
       elements.profileAuthorDisplay.textContent = state.authorName || i18n.t("Автор");
-      document.getElementById("stat-total").textContent = state.markers.length;
-      document.getElementById("stat-instock").textContent = state.markers.filter(function (marker) { return marker.inStock; }).length;
-      document.getElementById("stat-dry").textContent = state.markers.filter(function (marker) { return marker.isDry; }).length;
+      getEl("stat-total").textContent = state.markers.length;
+      getEl("stat-instock").textContent = state.markers.filter(function (marker) { return marker.inStock; }).length;
+      getEl("stat-dry").textContent = state.markers.filter(function (marker) { return marker.isDry; }).length;
       elements.galleryDoneCount.textContent = Array.isArray(state.artworks) ? state.artworks.length : 0;
       const publishedCount = Number(state.publishedPagesCount) || 0;
       const progress = Math.min(100, Math.round(publishedCount / 5 * 100));
-      document.getElementById("reward-count").textContent = Math.min(publishedCount, 5) + " / 5";
-      document.getElementById("reward-copy").textContent = i18n.formatReward(publishedCount);
-      document.getElementById("reward-progress").style.width = progress + "%";
-      const proStatus = document.getElementById("pro-status");
+      getEl("reward-count").textContent = Math.min(publishedCount, 5) + " / 5";
+      getEl("reward-copy").textContent = i18n.formatReward(publishedCount);
+      getEl("reward-progress").style.width = progress + "%";
+      const proStatus = getEl("pro-status");
       const hasPro = db.hasProAccess();
-      const proCardTitle = document.getElementById("profile-pro-title");
-      const proCardCopy = document.getElementById("profile-pro-copy");
-      const proCardProgress = document.getElementById("profile-pro-progress");
-      const proCardProgressTrack = document.getElementById("profile-pro-progress-track");
-      const proCardButton = document.getElementById("btn-profile-pro");
-      const claimButton = document.getElementById("btn-claim-contribution-pro");
-      const claimHint = document.getElementById("reward-claim-hint");
+      const proCardTitle = getEl("profile-pro-title");
+      const proCardCopy = getEl("profile-pro-copy");
+      const proCardProgress = getEl("profile-pro-progress");
+      const proCardProgressTrack = getEl("profile-pro-progress-track");
+      const proCardButton = getEl("btn-profile-pro");
+      const claimButton = getEl("btn-claim-contribution-pro");
+      const claimHint = getEl("reward-claim-hint");
       if (hasPro && state.isLifetimePro) {
         proCardTitle.textContent = i18n.t("Колориум Про • Навсегда ♾️");
         proCardCopy.textContent = "";
@@ -2408,7 +2630,7 @@
         ? i18n.t("Следующая награда за вклад станет доступна после окончания активного Про.")
         : "";
       if (hasPro) {
-        document.getElementById("reward-count").textContent = Math.min(publishedCount, 5) + " / 5";
+        getEl("reward-count").textContent = Math.min(publishedCount, 5) + " / 5";
       }
     }
 
@@ -2487,7 +2709,7 @@
     }
 
     function switchTab(tabName) {
-      const view = document.querySelector('[data-view="' + tabName + '"]');
+      const view = getQs('[data-view="' + tabName + '"]');
       if (!view) return;
       pausePageTimer();
       if (elements.pageDetail.classList.contains("desk-mode")) toggleDeskMode();
@@ -2505,22 +2727,254 @@
         if (active) button.setAttribute("aria-current", "page");
         else button.removeAttribute("aria-current");
       });
+      document.querySelectorAll(".segment-pill").forEach(function (button) {
+        const active = button.dataset.tab === tabName;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      const isBooks = tabName === "books";
+      elements.topSegmentedNav.hidden = !isBooks;
       elements.back.hidden = true;
-      elements.booksHeading.hidden = false;
+      elements.booksHeading.hidden = !isBooks;
       elements.headerSubtitle.textContent = i18n.t("Твоя творческая коллекция");
-      elements.booksList.hidden = false;
+      elements.booksList.hidden = !isBooks;
       elements.bookDetail.hidden = true;
       elements.pageDetail.hidden = true;
+      elements.kitsList.hidden = tabName !== "kits";
+      elements.kitsBrandFilter.hidden = tabName !== "kits";
       if (tabName === "markers") {
         renderBrandFilters();
         renderMarkers();
       } else if (tabName === "profile") renderProfile();
       else if (tabName === "gallery") setGalleryView(activeGalleryView);
       else if (tabName === "books") renderBooks();
+      else if (tabName === "kits") renderKits();
     }
 
     function closeModal(modal) {
       (modal || elements.modal).hidden = true;
+    }
+
+    function openMarkerCatalogSheet() {
+      const brands = Array.from(new Set(state.markers.map(function (m) { return m.brand; }))).sort();
+      elements.catalogBrandCards.innerHTML = "";
+      brands.forEach(function (brand) {
+        const brandMarkers = state.markers.filter(function (m) { return m.brand === brand; });
+        const card = document.createElement("label");
+        card.className = "onboarding-brand-card";
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.value = brand;
+        input.checked = state.selectedCatalogBrand === brand;
+        input.onchange = function () {
+          state.selectedCatalogBrand = input.checked ? brand : null;
+          renderMarkerCatalogList();
+        };
+        card.appendChild(input);
+        const nameDiv = document.createElement("div");
+        nameDiv.className = "brand-card-name";
+        const strong = document.createElement("strong");
+        strong.textContent = brand;
+        const span = document.createElement("span");
+        span.textContent = brandMarkers.length + " цветов";
+        nameDiv.appendChild(strong);
+        nameDiv.appendChild(span);
+        card.appendChild(nameDiv);
+        const rainbow = document.createElement("div");
+        rainbow.className = "rainbow-bar";
+        const spectrum = ["#FF6B6B","#FFA94D","#FFD93D","#6BCB77","#4D96FF","#9B5DE5","#F15BB5","#C97A7E"];
+        spectrum.forEach(function (color) {
+          const seg = document.createElement("div");
+          seg.className = "rainbow-segment";
+          seg.style.width = (100 / spectrum.length) + "%";
+          seg.style.backgroundColor = color;
+          rainbow.appendChild(seg);
+        });
+        card.appendChild(rainbow);
+        card.addEventListener("click", function (event) {
+          if (event.target.tagName === "INPUT") return;
+          input.checked = !input.checked;
+          state.selectedCatalogBrand = input.checked ? brand : null;
+          renderMarkerCatalogList();
+        });
+        elements.catalogBrandCards.appendChild(card);
+      });
+      elements.markerCatalogSearch.value = "";
+      renderMarkerCatalogList();
+      elements.bottomSheetMarkerCatalog.hidden = false;
+    }
+
+    function renderMarkerCatalogList() {
+      const brand = state.selectedCatalogBrand || null;
+      const query = (elements.markerCatalogSearch.value || "").toLowerCase();
+      let markers = state.markers;
+      if (brand) markers = markers.filter(function (m) { return m.brand === brand; });
+      if (query) markers = markers.filter(function (m) {
+        return (m.code + " " + m.name + " " + m.hex).toLowerCase().indexOf(query) !== -1;
+      });
+      markers.sort(function (a, b) { return String(a.code).localeCompare(String(b.code)); });
+      elements.markerCatalogList.innerHTML = "";
+      if (!markers.length) {
+        elements.markerCatalogList.innerHTML = '<p style="color:var(--text-secondary); text-align:center; padding:20px;">Маркеры не найдены.</p>';
+        return;
+      }
+      markers.slice(0, 200).forEach(function (marker) {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "marker-row";
+        row.style.display = "flex";
+        row.style.alignItems = "center";
+        row.style.gap = "10px";
+        row.style.padding = "10px";
+        row.style.borderBottom = "1px solid var(--border)";
+        row.style.background = "transparent";
+        row.style.color = "inherit";
+        row.style.cursor = "pointer";
+        row.style.width = "100%";
+        row.style.textAlign = "left";
+        const swatch = document.createElement("span");
+        swatch.style.width = "20px";
+        swatch.style.height = "20px";
+        swatch.style.borderRadius = "5px";
+        swatch.style.border = "1px solid rgba(0,0,0,.1)";
+        swatch.style.backgroundColor = marker.hex;
+        swatch.style.flex = "0 0 auto";
+        const info = document.createElement("span");
+        info.style.flex = "1";
+        info.style.minWidth = "0";
+        const code = document.createElement("strong");
+        code.textContent = marker.code;
+        code.style.display = "block";
+        code.style.fontSize = "12px";
+        code.style.color = "var(--text-primary)";
+        const name = document.createElement("span");
+        name.textContent = marker.name;
+        name.style.display = "block";
+        name.style.fontSize = "10px";
+        name.style.color = "var(--text-secondary)";
+        name.style.overflow = "hidden";
+        name.style.textOverflow = "ellipsis";
+        name.style.whiteSpace = "nowrap";
+        info.appendChild(code);
+        info.appendChild(name);
+        const brandTag = document.createElement("span");
+        brandTag.textContent = marker.brand;
+        brandTag.style.fontSize = "9px";
+        brandTag.style.color = "var(--text-secondary)";
+        brandTag.style.flex = "0 0 auto";
+        row.appendChild(swatch);
+        row.appendChild(info);
+        row.appendChild(brandTag);
+        elements.markerCatalogList.appendChild(row);
+      });
+      if (markers.length > 200) {
+        const more = document.createElement("p");
+        more.textContent = "Показано первых 200 из " + markers.length + ". Используй поиск.";
+        more.style.color = "var(--text-secondary)";
+        more.style.fontSize = "11px";
+        more.style.textAlign = "center";
+        more.style.padding = "8px";
+        elements.markerCatalogList.appendChild(more);
+      }
+    }
+
+    function openAddBookSheet() {
+      const series = Array.from(new Set(state.books.map(function (b) { return b.series || "Без серии"; }))).sort();
+      elements.addBookSeriesPills.innerHTML = "";
+      const allPill = document.createElement("button");
+      allPill.type = "button";
+      allPill.className = "series-pill active";
+      allPill.textContent = "Все";
+      allPill.dataset.series = "";
+      allPill.onclick = function () {
+        state.selectedBookSeries = "";
+        document.querySelectorAll(".series-pill").forEach(function (p) { p.classList.toggle("active", p.dataset.series === ""); });
+        renderBookCoverGrid();
+      };
+      elements.addBookSeriesPills.appendChild(allPill);
+      series.forEach(function (s) {
+        const pill = document.createElement("button");
+        pill.type = "button";
+        pill.className = "series-pill";
+        pill.textContent = s;
+        pill.dataset.series = s;
+        pill.onclick = function () {
+          state.selectedBookSeries = s;
+          document.querySelectorAll(".series-pill").forEach(function (p) { p.classList.toggle("active", p.dataset.series === s); });
+          renderBookCoverGrid();
+        };
+        elements.addBookSeriesPills.appendChild(pill);
+      });
+      elements.addBookSearch.value = "";
+      renderBookCoverGrid();
+      elements.bottomSheetAddBook.hidden = false;
+    }
+
+    function renderBookCoverGrid() {
+      const series = state.selectedBookSeries || "";
+      const query = (elements.addBookSearch.value || "").toLowerCase();
+      let books = state.books;
+      if (series) books = books.filter(function (b) { return (b.series || "") === series; });
+      if (query) books = books.filter(function (b) {
+        return (b.title || "").toLowerCase().indexOf(query) !== -1;
+      });
+      books.sort(function (a, b) { return String(a.title || "").localeCompare(String(b.title || "")); });
+      elements.addBookCoverGrid.innerHTML = "";
+      if (!books.length) {
+        elements.addBookCoverGrid.innerHTML = '<p style="color:var(--text-secondary); text-align:center; padding:20px;">Книги не найдены.</p>';
+        return;
+      }
+      books.slice(0, 60).forEach(function (book) {
+        const card = document.createElement("article");
+        card.className = "book-cover-card";
+        const thumb = document.createElement("div");
+        thumb.className = "book-cover-thumb";
+        if (book.coverUrl) {
+          const img = document.createElement("img");
+          img.src = book.coverUrl;
+          img.alt = "";
+          thumb.appendChild(img);
+        } else {
+          thumb.className += " placeholder";
+          thumb.textContent = "📖";
+        }
+        const info = document.createElement("div");
+        info.className = "book-cover-card-info";
+        const title = document.createElement("strong");
+        title.textContent = book.title || "Без названия";
+        const author = document.createElement("span");
+        author.textContent = book.author || "Неизвестный автор";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "Добавить";
+        btn.onclick = function () {
+          try {
+            db.addBook(book.title, book.author || "", book.totalPages || 100);
+            state = db.getState();
+            renderBooks();
+            elements.bottomSheetAddBook.hidden = true;
+            elements.addBookFeedback.textContent = "Книга добавлена в библиотеку.";
+            setTimeout(function () { elements.addBookFeedback.textContent = ""; }, 2000);
+          } catch (error) {
+            elements.addBookFeedback.textContent = "Не удалось добавить книгу.";
+          }
+        };
+        info.appendChild(title);
+        info.appendChild(author);
+        info.appendChild(btn);
+        card.appendChild(thumb);
+        card.appendChild(info);
+        elements.addBookCoverGrid.appendChild(card);
+      });
+      if (books.length > 60) {
+        const more = document.createElement("p");
+        more.textContent = "Показано первых 60 из " + books.length + ". Используй поиск.";
+        more.style.color = "var(--text-secondary)";
+        more.style.fontSize = "11px";
+        more.style.textAlign = "center";
+        more.style.padding = "8px";
+        elements.addBookCoverGrid.appendChild(more);
+      }
     }
 
     function renderChecklist() {
@@ -2773,7 +3227,7 @@
       } else if (target.hasAttribute("data-achievement-id")) {
         renderAchievementDetail(target.dataset.achievementId);
       } else if (target.id === "btn-open-privacy") {
-        document.getElementById("modal-privacy").hidden = false;
+        getEl("modal-privacy").hidden = false;
       } else if (target.id === "profile-avatar") {
         elements.avatarPickerFeedback.textContent = "";
         renderProfileAvatar();
@@ -2793,12 +3247,12 @@
           state = result.state;
           renderProfile();
           if (result.granted) {
-            document.getElementById("pro-status").textContent = i18n.t("Награда за вклад получена: +30 дней Про.");
+            getEl("pro-status").textContent = i18n.t("Награда за вклад получена: +30 дней Про.");
           }
         } catch (error) {
           console.error("Could not claim the contribution Pro reward.", error);
-          document.getElementById("reward-claim-hint").hidden = false;
-          document.getElementById("reward-claim-hint").textContent = error.message;
+          getEl("reward-claim-hint").hidden = false;
+          getEl("reward-claim-hint").textContent = error.message;
         }
       } else if (target.hasAttribute("data-language")) {
         i18n.setLanguage(target.dataset.language);
@@ -2816,6 +3270,15 @@
         }
       } else if (target.matches("[data-tab]")) {
         switchTab(target.dataset.tab);
+      } else if (target.matches(".segment-pill")) {
+        switchTab(target.dataset.tab);
+      } else if (target.id === "btn-fab-marker-catalog") {
+        openMarkerCatalogSheet();
+      } else if (target.hasAttribute("data-bottom-sheet-close")) {
+        target.closest(".bottom-sheet").hidden = true;
+      } else if (target.id === "btn-add-book-custom") {
+        elements.bottomSheetAddBook.hidden = true;
+        elements.modalAddBook.hidden = false;
       } else if (target.hasAttribute("data-gallery-view")) {
         setGalleryView(target.dataset.galleryView);
       } else if (target.id === "btn-refresh-community") {
@@ -2904,6 +3367,8 @@
         }
       } else if (target.id === "btn-open-add-kit") {
         openAddKitModal();
+      } else if (target.id === "btn-open-add-kit-from-collection") {
+        openAddKitModal();
       } else if (target.hasAttribute("data-kit-size")) {
         const selectedSize = Number(target.dataset.kitSize);
         if (getAvailableKitSizes(elements.kitBrandSelect.value).indexOf(selectedSize) !== -1) {
@@ -2971,7 +3436,7 @@
           renderBooks();
         }
       } else if (target.id === "btn-open-add-book") {
-        openBookPicker();
+        openAddBookSheet();
       } else if (target.id === "btn-upload-book-cover") {
         elements.bookCoverFile.click();
       } else if (target.id === "btn-select-all-brand") {
@@ -2991,12 +3456,12 @@
         openMarkerForm();
       } else if (target.id === "tab-catalog" || target.id === "tab-custom") {
         const catalogActive = target.id === "tab-catalog";
-        document.getElementById("panel-catalog").hidden = !catalogActive;
-        document.getElementById("panel-custom").hidden = catalogActive;
-        document.getElementById("tab-catalog").classList.toggle("active", catalogActive);
-        document.getElementById("tab-catalog").setAttribute("aria-selected", catalogActive ? "true" : "false");
-        document.getElementById("tab-custom").classList.toggle("active", !catalogActive);
-        document.getElementById("tab-custom").setAttribute("aria-selected", catalogActive ? "false" : "true");
+        getEl("panel-catalog").hidden = !catalogActive;
+        getEl("panel-custom").hidden = catalogActive;
+        getEl("tab-catalog").classList.toggle("active", catalogActive);
+        getEl("tab-catalog").setAttribute("aria-selected", catalogActive ? "true" : "false");
+        getEl("tab-custom").classList.toggle("active", !catalogActive);
+        getEl("tab-custom").setAttribute("aria-selected", catalogActive ? "false" : "true");
         if (!catalogActive) elements.bookTitleInput.focus();
       } else if (target.hasAttribute("data-catalog-series")) {
         activeCatalogSeries = target.dataset.catalogSeries;
@@ -3021,7 +3486,7 @@
       } else if (target.id === "btn-open-add-work") {
         renderWorkBookOptions();
         elements.workPage.value = "";
-        document.getElementById("work-time").value = "";
+        getEl("work-time").value = "";
         if (currentPageNumber !== null && /^\d+$/.test(currentPageNumber) &&
             state.books.some(function (book) { return book.id === currentBookId; })) {
           elements.workBook.value = currentBookId;
@@ -3107,7 +3572,7 @@
         toggleDeskMode();
       } else if (target.id === "btn-page-checklist") {
         renderChecklist();
-        document.getElementById("modal-page-checklist").hidden = false;
+        getEl("modal-page-checklist").hidden = false;
       } else if (target.hasAttribute("data-pro-plan")) {
         selectedProPlan = target.dataset.proPlan;
         renderProPricing();
@@ -3199,6 +3664,8 @@
     document.addEventListener("input", function (event) {
       if (event.target === elements.markerSearch) renderMarkers();
       if (event.target === elements.catalogSearch) renderCatalog();
+      if (event.target === elements.markerCatalogSearch) renderMarkerCatalogList();
+      if (event.target === elements.addBookSearch) renderBookCoverGrid();
       if (event.target === elements.kitTitleInput) kitTitleManuallyEdited = true;
       if (event.target === elements.customMarkerColor) {
         elements.customMarkerHex.value = elements.customMarkerColor.value.toUpperCase();
@@ -3294,7 +3761,7 @@
     elements.authEmailForm.addEventListener("submit", async function (event) {
       event.preventDefault();
       if (!elements.authEmailForm.reportValidity()) return;
-      const sendButton = document.getElementById("btn-auth-send-link");
+      const sendButton = getEl("btn-auth-send-link");
       sendButton.disabled = true;
       setAuthFeedback("", false);
       try {
@@ -3308,14 +3775,14 @@
       }
     });
 
-    document.getElementById("form-add-book").addEventListener("submit", function (event) {
+    getEl("form-add-book").addEventListener("submit", function (event) {
       event.preventDefault();
       const form = event.currentTarget;
       if (!form.reportValidity()) return;
-      const addedBook = db.addBook(elements.bookTitleInput.value, Number(document.getElementById("book-pages").value));
+      const addedBook = db.addBook(elements.bookTitleInput.value, Number(getEl("book-pages").value));
       state = db.getState();
       form.reset();
-      document.getElementById("book-pages").value = "100";
+      getEl("book-pages").value = "100";
       closeModal(elements.modal);
       renderBooks();
       openBookDetail(addedBook.id);
@@ -3339,8 +3806,8 @@
         elements.customMarkerBrand.disabled = false;
         elements.customMarkerColor.value = "#D9776C";
         elements.customMarkerHex.value = "#D9776C";
-        document.getElementById("modal-add-marker-title").textContent = i18n.t("Добавить маркер");
-        document.getElementById("btn-save-marker").textContent = i18n.t("Добавить");
+        getEl("modal-add-marker-title").textContent = i18n.t("Добавить маркер");
+        getEl("btn-save-marker").textContent = i18n.t("Добавить");
         closeModal(elements.addMarkerModal);
         renderBrandFilters();
         renderMarkers();
@@ -3352,7 +3819,7 @@
       }
     });
 
-    document.getElementById("form-add-kit").addEventListener("submit", function (event) {
+    getEl("form-add-kit").addEventListener("submit", function (event) {
       event.preventDefault();
       try {
         const brand = elements.kitBrandSelect.value;
@@ -3371,9 +3838,9 @@
       }
     });
 
-    document.getElementById("form-pro-promo").addEventListener("submit", async function (event) {
+    getEl("form-pro-promo").addEventListener("submit", async function (event) {
       event.preventDefault();
-      const code = document.getElementById("pro-promo-code").value;
+      const code = getEl("pro-promo-code").value;
       elements.promoFeedback.textContent = "";
       try {
         const result = await window.KoloriumCloud.redeemOneTimePromoCode(code);
@@ -3394,7 +3861,7 @@
       }
     });
 
-    document.getElementById("form-add-symbol").addEventListener("submit", function (event) {
+    getEl("form-add-symbol").addEventListener("submit", function (event) {
       event.preventDefault();
       if (!event.currentTarget.reportValidity()) return;
       db.addPageSymbol(currentBookId, currentPageNumber, elements.symbolInput.value, elements.symbolHex.value);
@@ -3404,7 +3871,7 @@
       if (book) renderPageDetail(book);
     });
 
-    document.getElementById("form-add-work").addEventListener("submit", async function (event) {
+    getEl("form-add-work").addEventListener("submit", async function (event) {
       event.preventDefault();
       const form = event.currentTarget;
       if (!form.reportValidity()) return;
@@ -3414,8 +3881,8 @@
         db.addArtwork({
           bookId: elements.workBook.value,
           pageNumber: Number(elements.workPage.value),
-          duration: document.getElementById("work-time").value,
-          note: document.getElementById("work-note").value,
+          duration: getEl("work-time").value,
+          note: getEl("work-note").value,
           photoDataUrl: photoDataUrl
         });
         state = db.getState();
@@ -3454,7 +3921,7 @@
         return;
       }
       elements.communityPostFeedback.textContent = "";
-      const submit = document.getElementById("btn-submit-community-post");
+      const submit = getEl("btn-submit-community-post");
       submit.disabled = true;
       try {
         saveAuthorName(authorName);
@@ -3543,7 +4010,7 @@
       });
     });
 
-    document.getElementById("form-import-page-code").addEventListener("submit", function (event) {
+    getEl("form-import-page-code").addEventListener("submit", function (event) {
       event.preventDefault();
       if (!event.currentTarget.reportValidity()) return;
       elements.importCodeFeedback.textContent = "";
@@ -3680,30 +4147,34 @@
       i18n.refreshFromTelegram();
     }
 
-    renderBooks();
-    renderBrandFilters();
-    renderMarkers();
-    renderProfile();
-    renderGallery();
-    switchTab(activeTab);
-    renderProPricing();
-    initializeTelegramWebApp();
-    const telegramScript = document.getElementById("telegram-webapp-sdk");
-    if (telegramScript) telegramScript.addEventListener("load", initializeTelegramWebApp, { once: true });
-    if (!state.onboardingDone && (!state.authDismissed || state.authUser)) openOnboarding();
-    finishAuthCallback();
-    restoreExistingAuthSession();
-    window.KoloriumCloud.syncRemoteCatalog().then(function () {
-      state = db.getState();
+    try {
+      renderBooks();
       renderBrandFilters();
       renderMarkers();
       renderProfile();
-      if (!elements.modal.hidden) {
-        renderCatalogMoodFilters();
-        renderCatalogFilters();
-        renderCatalog();
-      }
-    });
+      renderGallery();
+      switchTab(activeTab);
+      renderProPricing();
+      initializeTelegramWebApp();
+      const telegramScript = getEl("telegram-webapp-sdk");
+      if (telegramScript) telegramScript.addEventListener("load", initializeTelegramWebApp, { once: true });
+      if (!state.onboardingDone && (!state.authDismissed || state.authUser)) openOnboarding();
+      finishAuthCallback();
+      restoreExistingAuthSession();
+      window.KoloriumCloud.syncRemoteCatalog().then(function () {
+        state = db.getState();
+        renderBrandFilters();
+        renderMarkers();
+        renderProfile();
+        if (!elements.modal.hidden) {
+          renderCatalogMoodFilters();
+          renderCatalogFilters();
+          renderCatalog();
+        }
+      });
+    } catch (error) {
+      console.error("KOLORIUM: initialization failed", error);
+    }
     if (window.location.protocol.startsWith("http") && "serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(function (error) {
         console.error("Не удалось зарегистрировать офлайн-режим Колориум.", error);

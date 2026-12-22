@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#D9776C">
+  <meta name="theme-color" content="#F5F2EE">
   <meta name="description" content="Каталог раскрасок и подбор маркеров для творчества.">
   <title>Колориум — Подбор маркеров и каталог раскрасок</title>
   <link rel="manifest" href="./manifest.json">
@@ -17,6 +17,7 @@
 <body>
   <section id="auth-welcome-screen" class="auth-welcome-screen" aria-labelledby="auth-welcome-title" hidden>
     <div class="auth-welcome-card">
+      <div id="auth-language-switcher" class="auth-language-switcher" role="group" aria-label="Язык"></div>
       <div class="auth-welcome-mark" aria-hidden="true">✦</div>
       <p class="eyebrow">KOLORIUM</p>
       <h1 id="auth-welcome-title">Творчество начинается с тебя</h1>
@@ -26,12 +27,7 @@
       <form id="auth-email-form" class="auth-email-form">
         <label class="form-label" for="auth-email">Электронная почта</label>
         <input id="auth-email" type="email" autocomplete="email" placeholder="name@example.com" required>
-        <button id="btn-auth-send-code" class="primary-button" type="submit">Получить код на почту</button>
-        <div id="auth-code-step" hidden>
-          <label class="form-label" for="auth-email-code">6-значный код из письма</label>
-          <input id="auth-email-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="123456">
-          <button id="btn-auth-verify-code" class="primary-button" type="button">Подтвердить код</button>
-        </div>
+        <button id="btn-auth-send-link" class="primary-button" type="submit">Получить ссылку для входа</button>
       </form>
       <p id="auth-feedback" class="auth-feedback" role="status" aria-live="polite"></p>
       <button id="btn-auth-guest" class="auth-guest-button" type="button">Продолжить без входа (Гость)</button>
@@ -56,6 +52,13 @@
         </span>
       </a>
     </header>
+
+    <div class="top-segmented-nav" role="tablist" aria-label="Разделы коллекции">
+      <button class="segment-pill active" type="button" role="tab" aria-selected="true" data-tab="books">Книги</button>
+      <button class="segment-pill" type="button" role="tab" aria-selected="false" data-tab="kits">Наборы</button>
+    </div>
+
+    <button id="btn-fab-marker-catalog" class="fab" type="button" aria-label="Каталог маркеров">+</button>
 
     <main id="view-container">
       <section id="view-books" class="view-section active" data-view="books" aria-label="Книги">
@@ -126,6 +129,17 @@
           <div id="shared-pages-list" class="shared-pages-list" aria-live="polite"></div>
           <div id="page-codes-list" class="page-codes-list" aria-live="polite"></div>
         </section>
+      </section>
+
+      <section id="view-kits" class="view-section" data-view="kits" aria-label="Наборы" hidden>
+        <div class="section-heading">
+          <div><p class="eyebrow">МОИ НАБОРЫ</p><h1>Наборы</h1></div>
+          <button id="btn-open-add-kit-from-collection" class="primary-button add-book-button" type="button">
+            <span aria-hidden="true">+</span> Новый набор
+          </button>
+        </div>
+        <div id="kits-brand-filter" class="kits-brand-filter" aria-label="Фильтр наборов по бренду"></div>
+        <div id="kits-list" class="kits-list" aria-live="polite"></div>
       </section>
 
       <section id="view-markers" class="view-section" data-view="markers" aria-label="Маркеры" hidden>
@@ -310,10 +324,10 @@
 
     <nav id="bottom-nav" aria-label="Основная навигация">
       <button class="nav-button active" type="button" data-tab="books" aria-current="page">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 6v15M8 7h8M8 11h7"/></svg><span>Книги</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 6v15M8 7h8M8 11h7"/></svg><span>Коллекция</span>
       </button>
       <button class="nav-button" type="button" data-tab="markers">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 4 6 6-9.5 9.5a2.1 2.1 0 0 1-3 0l-3-3A2.1 2.1 0 0 1 4.5 13L14 4Z"/><path d="m12 6 6 6M4 21h16"/></svg><span>Маркеры</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 4 6 6-9.5 9.5a2.1 2.1 0 0 1-3 0l-3-3A2.1 2.1 0 0 1 4.5 13L14 4Z"/><path d="m12 6 6 6M4 21h16"/></svg><span>Подбор</span>
       </button>
       <button class="nav-button" type="button" data-tab="gallery">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><span>Галерея</span>
@@ -516,7 +530,7 @@
           <p id="custom-marker-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
           <div class="modal-actions">
             <button class="secondary-button" type="button" data-modal-close>Отмена</button>
-            <button class="primary-button" type="submit">Добавить</button>
+            <button id="btn-save-marker" class="primary-button" type="submit">Добавить</button>
           </div>
         </form>
       </section>
@@ -714,6 +728,41 @@
         <div class="modal-actions"><button class="primary-button" type="button" data-modal-close>Закрыть</button></div>
       </section>
     </div>
+
+    <!-- Marker Catalog Bottom Sheet -->
+    <div id="bottom-sheet-marker-catalog" class="bottom-sheet" hidden>
+      <div class="bottom-sheet-card">
+        <div class="bottom-sheet-handle" aria-hidden="true"></div>
+        <div class="bottom-sheet-close"><button type="button" data-bottom-sheet-close>×</button></div>
+        <div><p class="eyebrow">КАТАЛОГ МАРКЕРОВ</p><h2>Все маркеры</h2></div>
+        <div id="catalog-brand-cards" class="onboarding-brand-cards" style="margin-bottom: 12px;"></div>
+        <label class="search-field" style="margin-bottom: 10px;">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+          <input id="marker-catalog-search" type="search" placeholder="Поиск маркера…" autocomplete="off">
+        </label>
+        <div id="marker-catalog-list" class="markers-list" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <!-- Add Book Bottom Sheet -->
+    <div id="bottom-sheet-add-book" class="bottom-sheet" hidden>
+      <div class="bottom-sheet-card">
+        <div class="bottom-sheet-handle" aria-hidden="true"></div>
+        <div class="bottom-sheet-close"><button type="button" data-bottom-sheet-close>×</button></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <div><p class="eyebrow">КАТАЛОГ РАСКРАСОК</p><h2>Добавить том</h2></div>
+          <button id="btn-add-book-custom" type="button" class="secondary-button" style="padding:6px 12px; font-size:11px;">Свой том</button>
+        </div>
+        <div class="series-pills" id="add-book-series-pills"></div>
+        <label class="search-field" style="margin-bottom: 10px;">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+          <input id="add-book-search" type="search" placeholder="Поиск по названию" autocomplete="off">
+        </label>
+        <div id="add-book-cover-grid" class="book-cover-grid" aria-live="polite"></div>
+        <p id="add-book-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+
   </div>
 </body>
 </html>
