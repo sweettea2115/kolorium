@@ -90,16 +90,16 @@ if app_root != app_www:
 else:
     print("app.js == www/app.js: OK")
 
-# ---- 11. sw.js CACHE_NAME v23 ----
+# ---- 11. sw.js CACHE_NAME v45 ----
 sw_root = (ROOT / "sw.js").read_text(encoding="utf-8")
 sw_www = (ROOT / "www" / "sw.js").read_text(encoding="utf-8")
-if 'kolorium-static-v23' not in sw_root:
-    errors.append("sw.js CACHE_NAME not v23")
-if 'kolorium-static-v23' not in sw_www:
-    errors.append("www/sw.js CACHE_NAME not v23")
+if 'kolorium-static-v45' not in sw_root:
+    errors.append("sw.js CACHE_NAME not v45")
+if 'kolorium-static-v45' not in sw_www:
+    errors.append("www/sw.js CACHE_NAME not v45")
 if sw_root != sw_www:
     errors.append("sw.js and www/sw.js differ")
-print("sw.js CACHE_NAME v23: OK" if 'kolorium-static-v23' in sw_root else "sw.js CACHE_NAME: FAIL")
+print("sw.js CACHE_NAME v45: OK" if 'kolorium-static-v45' in sw_root else "sw.js CACHE_NAME: FAIL")
 
 # ---- 12. KIT_PRESETS in db.js ----
 if "KIT_PRESETS" not in db_root:

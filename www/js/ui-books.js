@@ -6,6 +6,7 @@
   const i18n = window.KoloriumI18n;
   const state = core.state;
   const PAGE_SIZE = core.PAGE_SIZE_BOOKS;
+  let pagePaletteShowAllMarkers = null;
 
   const booksListEl = core.getEl("books-list");
   const booksShelfEl = core.getEl("books-shelf-container");
@@ -309,15 +310,29 @@
     return { label: "Примерный", className: "accuracy-approx" };
   }
 
-  function findTopMarkers(hex, limit) {
+  function getOwnedMarkerBrands(data) {
+    return new Set((data.ownedKits || []).concat((data.kits || []).map(function (kit) {
+      return kit.brand;
+    })).filter(Boolean));
+  }
+
+  function findTopMarkers(hex, limit, markerScope) {
     const data = db.getState();
-    const ownedBrands = new Set((data.ownedKits || []).concat((data.kits || []).map(function (kit) { return kit.brand; })));
     let markers = (data.markers || []).slice();
-    const owned = ownedBrands.size ? markers.filter(function (marker) { return ownedBrands.has(marker.brand); }) : [];
-    if (owned.length) markers = owned.concat(markers.filter(function (marker) { return !ownedBrands.has(marker.brand); }));
+    if (Array.isArray(markerScope)) {
+      markers = markerScope.slice();
+    } else {
+      const ownedBrands = getOwnedMarkerBrands(data);
+      const owned = ownedBrands.size ? markers.filter(function (marker) { return ownedBrands.has(marker.brand); }) : [];
+      if (owned.length) markers = owned.concat(markers.filter(function (marker) { return !ownedBrands.has(marker.brand); }));
+    }
     return markers.map(function (marker) {
       return { marker: marker, delta: core.deltaE(hex, marker.hex) };
     }).sort(function (a, b) { return a.delta - b.delta; }).slice(0, limit || 5);
+  }
+
+  function formatMarkerCount(count) {
+    return Number(count || 0).toLocaleString("ru-RU").replace(/[\u00a0\u202f]/g, " ");
   }
 
   function formatTimer(seconds) {
@@ -336,6 +351,7 @@
   }
 
   function openPageDetail(book, pageNumber) {
+    pagePaletteShowAllMarkers = null;
     currentPageNumber = String(pageNumber);
     state.currentPageNumber = currentPageNumber;
     pageTimerRunning = false;
@@ -375,11 +391,32 @@
       list.innerHTML = '<div class="empty-list">Для этой страницы пока нет символов палитры.</div>';
       return;
     }
-    list.innerHTML = '<div class="page-palette-card"><h3>ПАЛИТРА</h3><div id="page-palette-grid" class="page-palette-grid"></div><div class="page-symbol-table"><div class="page-symbol-table-head"><span>Символ</span><span>Цветной кружок + маркер</span></div><div id="page-symbol-rows"></div></div></div>';
+    const data = db.getState();
+    const allMarkers = Array.isArray(data.markers) ? data.markers : [];
+    const ownedBrands = getOwnedMarkerBrands(data);
+    const ownedMarkers = allMarkers.filter(function (marker) { return ownedBrands.has(marker.brand); });
+    if (pagePaletteShowAllMarkers === null) pagePaletteShowAllMarkers = ownedBrands.size === 0;
+    const markers = pagePaletteShowAllMarkers ? allMarkers : ownedMarkers;
+    const allLabel = "Вся база (" + formatMarkerCount(allMarkers.length) + ")";
+    list.innerHTML = '<div class="page-palette-card"><h3>ПАЛИТРА</h3>' +
+      '<div class="page-palette-scope" role="group" aria-label="Наборы маркеров">' +
+        '<button class="page-palette-scope-button" type="button" data-marker-scope="owned" aria-pressed="' +
+          String(!pagePaletteShowAllMarkers) + '">Только мои наборы</button>' +
+        '<button class="page-palette-scope-button" type="button" data-marker-scope="all" aria-pressed="' +
+          String(pagePaletteShowAllMarkers) + '">' + allLabel + '</button>' +
+      '</div>' +
+      '<div id="page-palette-grid" class="page-palette-grid"></div>' +
+      '<div class="page-symbol-table"><div class="page-symbol-table-head"><span>Символ</span><span>Цветной кружок + маркер</span></div><div id="page-symbol-rows"></div></div></div>';
+    list.querySelectorAll("[data-marker-scope]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        pagePaletteShowAllMarkers = button.dataset.markerScope === "all";
+        renderPagePalette(book, pageNumber);
+      });
+    });
     const grid = core.getEl("page-palette-grid");
     const rows = core.getEl("page-symbol-rows");
     codes.forEach(function (item, index) {
-      const match = findTopMarkers(item.hex, 1)[0];
+      const match = findTopMarkers(item.hex, 1, markers)[0];
       const badge = accuracyBadge(match ? match.delta : 999);
       const square = document.createElement("button");
       square.type = "button";
@@ -403,19 +440,19 @@
           '<span class="page-symbol-chevron">⌄</span>' +
         '</span>';
       row.addEventListener("click", function () {
-        renderAlternativeMarkers(index, item, row);
+        renderAlternativeMarkers(index, item, row, markers);
       });
       rows.appendChild(row);
     });
   }
 
-  function renderAlternativeMarkers(symbolIndex, item, sourceRow) {
+  function renderAlternativeMarkers(symbolIndex, item, sourceRow, markers) {
     const existing = sourceRow.nextElementSibling;
     if (existing && existing.classList.contains("page-symbol-alternatives")) {
       existing.remove();
       return;
     }
-    const alternatives = findTopMarkers(item.hex, 5);
+    const alternatives = findTopMarkers(item.hex, 5, markers);
     const panel = document.createElement("div");
     panel.className = "page-symbol-alternatives";
     alternatives.forEach(function (result) {

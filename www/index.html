@@ -123,14 +123,19 @@
           <p id="page-timer-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
           <div class="page-palette-actions">
             <button id="btn-edit-page-symbols" class="secondary-button" type="button">✏️ Редактировать символы</button>
-            <button id="btn-share-page-palette" class="primary-button" type="button">☁️ Поделиться палитрой страницы</button>
+            <details class="page-photo-tools">
+              <summary class="secondary-button">📷 Пипетка / Сканер</summary>
+              <div class="page-photo-tools-menu">
+                <button id="btn-open-eyedropper-page" class="secondary-button" type="button">Пипетка с фото</button>
+                <button id="btn-open-scan-strip" class="secondary-button" type="button">Сканер кодов</button>
+              </div>
+            </details>
+            <button id="btn-share-page-palette" class="primary-button" type="button">☁️ Поделиться палитрой</button>
           </div>
-          <div class="page-action-toolbar">
+          <div id="page-action-toolbar" hidden aria-hidden="true">
             <button id="btn-open-add-symbol" class="primary-button" type="button">+ Добавить символ</button>
-            <button id="btn-open-eyedropper-page" class="secondary-button" type="button">Пипетка с фото</button>
             <button id="btn-export-page-code" class="secondary-button" type="button">Поделиться кодом</button>
             <button id="btn-import-page-code" class="secondary-button" type="button">Вставить код</button>
-            <button id="btn-open-scan-strip" class="secondary-button" type="button">Сканер кодов по фото</button>
             <button id="btn-publish-page" class="secondary-button" type="button">Опубликовать в общую базу (+1 к Про)</button>
             <button id="btn-fetch-shared-codes" class="secondary-button" type="button">Найти общие коды</button>
             <button id="btn-desk-mode" class="secondary-button" type="button" aria-pressed="false">Экран не гаснет</button>
@@ -183,7 +188,10 @@
             <input id="picker-file" type="file" accept="image/*" capture="environment" hidden>
           </div>
         </div>
-        <canvas id="picker-canvas" class="picker-canvas" aria-label="Нажми на фото, чтобы считать цвет" hidden></canvas>
+        <div id="picker-canvas-wrap" class="picker-canvas-wrap" hidden>
+          <canvas id="picker-canvas" class="picker-canvas" aria-label="Нажми на фото, чтобы считать цвет" hidden></canvas>
+          <div id="picker-crosshair" aria-hidden="true" hidden></div>
+        </div>
         <div class="picker-sample" id="picker-sample">
           <span id="picker-swatch"></span><strong id="picker-hex">#------</strong>
         </div>

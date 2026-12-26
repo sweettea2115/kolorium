@@ -106,8 +106,34 @@ async function runTests() {
   assert("Fresh launch defaults to Russian", initialLanguage === "ru", initialLanguage);
   assert("Fresh launch does not mark a manual language choice",
     window.localStorage.getItem("KOLORIUM_LANG_SELECTED") === null);
-  assert("Service worker cache uses the v43 asset key",
-    /const CACHE_NAME = "kolorium-static-v43"/.test(swJs));
+  assert("Service worker cache uses the v45 asset key",
+    /const CACHE_NAME = "kolorium-static-v45"/.test(swJs));
+  const pagePalettes = window.OPEN_PAGE_PALETTES || {};
+  let repairedPalettePageCount = 0;
+  let repairedPalettesAreSequential = Object.keys(pagePalettes).length > 0;
+  let repairedBooksHaveEnoughPages = true;
+  Object.keys(pagePalettes).forEach(function (bookId) {
+    const pages = pagePalettes[bookId];
+    const pageNumbers = Object.keys(pages);
+    const book = db.BOOK_CATALOG.find(function (item) { return item.id === bookId; });
+    if (!book || Number(book.totalPages) < pageNumbers.length) repairedBooksHaveEnoughPages = false;
+    pageNumbers.forEach(function (pageNumber, index) {
+      const swatches = pages[pageNumber];
+      repairedPalettePageCount++;
+      if (pageNumber !== String(index + 1) || !Array.isArray(swatches) ||
+          swatches.filter(function (item) { return String(item.symbol) === "1"; }).length > 1) {
+        repairedPalettesAreSequential = false;
+      }
+    });
+  });
+  assert("Every palette book is split into sequential pages without duplicate 1 symbols",
+    repairedPalettesAreSequential && repairedPalettePageCount === 491);
+  assert("Catalog page totals include every repaired palette page", repairedBooksHaveEnoughPages);
+  assert("Picker crosshair has a 36px open-center design with 1.5px strokes",
+    !!document.getElementById("picker-crosshair") &&
+    /#picker-crosshair\s*\{[^}]*width:\s*36px;[^}]*height:\s*36px/s.test(css) &&
+    /#picker-crosshair::before\s*\{[^}]*height:\s*1\.5px/s.test(css) &&
+    /#picker-crosshair::after\s*\{[^}]*width:\s*1\.5px/s.test(css));
   assert("Legal pages are standalone Russian documents with return links",
     /lang="ru"/.test(privacyHtml) && /lang="ru"/.test(termsHtml) &&
     /← Вернуться в приложение/.test(privacyHtml) && /← Вернуться в приложение/.test(termsHtml));
@@ -155,7 +181,12 @@ async function runTests() {
   assert("Finishing tour persists onboarding completion",
     onboarding.hidden && window.localStorage.getItem("kolorium_onboarding_done") === "1");
   assert("Onboarding author name is saved", db.getState().authorName === "Тестовый автор");
+  const pickerCrosshair = document.getElementById("picker-crosshair");
+  pickerCrosshair.hidden = false;
+  pickerCrosshair.style.display = "block";
   document.querySelector('#bottom-nav .nav-button[data-tab="profile"]').click();
+  assert("Switching to Profile hides the picker crosshair",
+    pickerCrosshair.hidden && pickerCrosshair.style.display === "none");
   const replayButton = document.getElementById("btn-replay-app-tour");
   assert("Profile offers tour replay", !!replayButton);
   if (replayButton) replayButton.click();
@@ -417,9 +448,10 @@ async function runTests() {
   searchInput.dispatchEvent(new window.Event("input", { bubbles: true }));
   const volumeCover = document.querySelector("#add-book-cover-grid .book-catalog-card .book-cover-thumb");
   const coverImage = volumeCover && volumeCover.querySelector(".book-cover-img");
-  assert("A real cover image and prominent volume badge render in the cover card",
+  assert("A real cover image hides the fallback volume badge",
     !!coverImage && !!volumeCover.querySelector(".book-cover-volume-badge") &&
     volumeCover.querySelector(".book-cover-volume-badge").textContent === "ТОМ 10" &&
+    /\.book-cover-box\.has-image \.book-cover-volume-badge\s*\{\s*display:\s*none;/s.test(css) &&
     /\.book-cover-thumb \.book-cover-img\s*\{[^}]*object-fit:\s*cover/s.test(css));
   if (coverImage) coverImage.dispatchEvent(new window.Event("error"));
   assert("A failed cover image falls back to the illustrated publisher cover",
@@ -598,6 +630,11 @@ async function runTests() {
   const bookButton = testBook && document.querySelector('#books-list .book-open[data-book-id="' + testBook.id + '"]');
   assert("A book is available for detail-page interaction", !!bookButton);
   if (bookButton) {
+    const testState = db.getState();
+    const previousOwnedKits = testState.ownedKits.slice();
+    const ownedMarker = testState.markers[0];
+    testState.ownedKits = [ownedMarker.brand];
+    db.addPageSymbols(testBook.id, 1, [{ symbol: "1", hex: ownedMarker.hex }]);
     db.setPageStatus(testBook.id, 1, "none");
     bookButton.click();
     const shelf = document.getElementById("books-shelf-container");
@@ -620,6 +657,24 @@ async function runTests() {
       !!document.getElementById("page-status-select") &&
       !!document.getElementById("btn-edit-page-symbols") &&
       !!document.getElementById("btn-share-page-palette"));
+    const pageActionBar = document.querySelector(".page-palette-actions");
+    const ownedScopeButton = document.querySelector('[data-marker-scope="owned"]');
+    const allScopeButton = document.querySelector('[data-marker-scope="all"]');
+    const scopedMatchBrand = document.querySelector(".page-symbol-row .page-symbol-marker span");
+    assert("Page detail keeps only the three clean palette actions",
+      pageActionBar && pageActionBar.children.length === 3 &&
+      pageActionBar.querySelector("summary").textContent.trim() === "📷 Пипетка / Сканер" &&
+      document.getElementById("btn-share-page-palette").textContent.trim() === "☁️ Поделиться палитрой" &&
+      document.getElementById("page-action-toolbar").hidden);
+    assert("Page palette defaults to owned kits and restricts its matches",
+      ownedScopeButton && ownedScopeButton.getAttribute("aria-pressed") === "true" &&
+      allScopeButton && scopedMatchBrand && scopedMatchBrand.textContent === ownedMarker.brand);
+    if (allScopeButton) allScopeButton.click();
+    const allScopeButtonAfter = document.querySelector('[data-marker-scope="all"]');
+    assert("Page palette can switch to the full marker database",
+      allScopeButtonAfter && allScopeButtonAfter.getAttribute("aria-pressed") === "true" &&
+      allScopeButtonAfter.textContent.indexOf("Вся база (") === 0);
+    testState.ownedKits = previousOwnedKits;
     const workingCell = document.querySelector('#pages-grid .page-cell[data-page-number="1"]');
     const workingBook = db.getState().books.find(function (book) { return book.id === testBook.id; });
     assert("First page tap marks В работе with the amber badge",

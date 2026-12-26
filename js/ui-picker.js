@@ -6,7 +6,9 @@
 
   const dropzone = core.getEl("picker-dropzone");
   const pickerFile = core.getEl("picker-file");
+  const pickerCanvasWrap = core.getEl("picker-canvas-wrap");
   const pickerCanvas = core.getEl("picker-canvas");
+  const pickerCrosshair = core.getEl("picker-crosshair");
   const pickerSwatch = core.getEl("picker-swatch");
   const pickerHex = core.getEl("picker-hex");
   const pickerFeedback = core.getEl("picker-feedback");
@@ -37,7 +39,7 @@
   clearImageButton.textContent = "✕ Убрать фото";
 
   imageActions.append(replaceImageButton, clearImageButton);
-  pickerCanvas.insertAdjacentElement("afterend", imageActions);
+  pickerCanvasWrap.insertAdjacentElement("afterend", imageActions);
   pickerMatches.hidden = true;
   pickerDisclaimer.textContent =
     "⚠️ Возможны небольшие расхождения оттенков: камера, освещение и экран искажают цвет. Для 100% точности сверяйте номер с живой бумажной выкраской.";
@@ -134,6 +136,24 @@
     pickerHex.textContent = "#------";
     pickerMatches.innerHTML = "";
     pickerMatches.hidden = true;
+    hideCrosshair();
+  }
+
+  function hideCrosshair() {
+    pickerCrosshair.hidden = true;
+    pickerCrosshair.style.display = "none";
+  }
+
+  function updateCrosshair(event) {
+    if (!currentImage || pickerCanvas.hidden || pickerCanvasWrap.hidden) return;
+    const canvasRect = pickerCanvas.getBoundingClientRect();
+    const wrapRect = pickerCanvasWrap.getBoundingClientRect();
+    const x = Math.max(18, Math.min(canvasRect.width - 18, event.clientX - canvasRect.left));
+    const y = Math.max(18, Math.min(canvasRect.height - 18, event.clientY - canvasRect.top));
+    pickerCrosshair.style.left = (canvasRect.left - wrapRect.left + x) + "px";
+    pickerCrosshair.style.top = (canvasRect.top - wrapRect.top + y) + "px";
+    pickerCrosshair.hidden = false;
+    pickerCrosshair.style.display = "block";
   }
 
   function loadImage(file) {
@@ -155,7 +175,9 @@
       canvasCtx = pickerCanvas.getContext("2d", { willReadFrequently: true });
       canvasCtx.drawImage(img, 0, 0);
       dropzone.hidden = true;
+      pickerCanvasWrap.hidden = false;
       pickerCanvas.hidden = false;
+      hideCrosshair();
       imageActions.hidden = false;
       pickerFeedback.textContent = "";
       revokeImageUrl(url);
@@ -175,6 +197,7 @@
     canvasCtx = null;
     pickerCanvas.width = 0;
     pickerCanvas.height = 0;
+    pickerCanvasWrap.hidden = true;
     pickerCanvas.hidden = true;
     imageActions.hidden = true;
     dropzone.hidden = false;
@@ -228,7 +251,10 @@
 
   clearImageButton.addEventListener("click", clearImage);
 
+  pickerCanvas.addEventListener("pointermove", updateCrosshair);
+  pickerCanvas.addEventListener("pointerdown", updateCrosshair);
   pickerCanvas.addEventListener("click", function (e) {
+    updateCrosshair(e);
     sampleColor(e.clientX, e.clientY);
   });
 

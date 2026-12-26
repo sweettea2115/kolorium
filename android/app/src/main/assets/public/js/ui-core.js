@@ -57,6 +57,13 @@
   }
 
   function showView(viewId) {
+    if (viewId !== "view-picker") {
+      const pickerCrosshair = getEl("picker-crosshair");
+      if (pickerCrosshair) {
+        pickerCrosshair.hidden = true;
+        pickerCrosshair.style.display = "none";
+      }
+    }
     $all("#view-container > section").forEach(function (s) { s.hidden = true; });
     const target = getEl(viewId);
     if (target) target.hidden = false;

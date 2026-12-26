@@ -46350,4 +46350,44 @@ const markerBrands = ["Arrtx", "Bianyo", "Caliart", "Caran", "Castle", "Chen", "
       }
     }
   })();
+  (function normalizeOpenPagePalettes() {
+    Object.keys(window.OPEN_PAGE_PALETTES || {}).forEach(function (bookId) {
+      const sourcePages = window.OPEN_PAGE_PALETTES[bookId] || {};
+      const pageNumbers = Object.keys(sourcePages).sort(function (left, right) {
+        const leftNumber = Number(left);
+        const rightNumber = Number(right);
+        if (Number.isFinite(leftNumber) && Number.isFinite(rightNumber)) return leftNumber - rightNumber;
+        if (Number.isFinite(leftNumber)) return -1;
+        if (Number.isFinite(rightNumber)) return 1;
+        return left.localeCompare(right);
+      });
+      const normalizedPages = {};
+      let nextPageNumber = 1;
+
+      pageNumbers.forEach(function (sourcePageNumber) {
+        const swatches = sourcePages[sourcePageNumber];
+        if (!Array.isArray(swatches) || swatches.length === 0) return;
+        let currentPage = [];
+        let hasSeenPageStart = false;
+
+        swatches.forEach(function (swatch) {
+          if (swatch && String(swatch.symbol) === "1" && hasSeenPageStart && currentPage.length) {
+            normalizedPages[String(nextPageNumber++)] = currentPage;
+            currentPage = [];
+            hasSeenPageStart = false;
+          }
+          currentPage.push(swatch);
+          if (swatch && String(swatch.symbol) === "1") hasSeenPageStart = true;
+        });
+
+        if (currentPage.length) normalizedPages[String(nextPageNumber++)] = currentPage;
+      });
+
+      window.OPEN_PAGE_PALETTES[bookId] = normalizedPages;
+      const catalogBook = BOOK_CATALOG.find(function (book) { return String(book.id) === String(bookId); });
+      if (catalogBook) {
+        catalogBook.totalPages = Math.max(Number(catalogBook.totalPages) || 0, nextPageNumber - 1);
+      }
+    });
+  })();
 })();

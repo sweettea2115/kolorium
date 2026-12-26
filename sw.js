@@ -1,6 +1,6 @@
 ﻿"use strict";
 
-const CACHE_NAME = "kolorium-static-v43";
+const CACHE_NAME = "kolorium-static-v45";
 const APP_ASSETS = ["./", "./index.html", "./privacy.html", "./terms.html", "./style.css", "./db.js", "./i18n.js", "./cloud.js", "./js/ui-core.js", "./js/ui-books.js", "./js/ui-kits.js", "./js/ui-picker.js", "./manifest.json"];
 
 self.addEventListener("install", function (event) {
