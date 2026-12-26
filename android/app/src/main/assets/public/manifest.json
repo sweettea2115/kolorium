@@ -1,0 +1,22 @@
+{
+  "name": "Колориум — Каталог раскрасок и подбор маркеров",
+  "short_name": "Колориум",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FAF7F2",
+  "theme_color": "#D9776C",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Crect%20width='100'%20height='100'%20rx='22'%20fill='%23D9776C'/%3E%3Cpath%20d='M18%2028a8%208%200%200%201%208-8h22v52H26a8%208%200%200%200-8%208V28zm64%200a8%208%200%200%200-8-8H52v52h22a8%208%200%200%201%208%208V28z'%20fill='%23FAF7F2'%20stroke='%232D2A26'%20stroke-width='4'%20stroke-linejoin='round'/%3E%3Ccircle%20cx='33'%20cy='35'%20r='4'%20fill='%23E5A94C'/%3E%3Ccircle%20cx='66'%20cy='33'%20r='4'%20fill='%2368A377'/%3E%3Ccircle%20cx='39'%20cy='49'%20r='4'%20fill='%23D9776C'/%3E%3Ccircle%20cx='61'%20cy='49'%20r='4'%20fill='%238E54E9'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Crect%20width='100'%20height='100'%20rx='22'%20fill='%23D9776C'/%3E%3Cpath%20d='M18%2028a8%208%200%200%201%208-8h22v52H26a8%208%200%200%200-8%208V28zm64%200a8%208%200%200%200-8-8H52v52h22a8%208%200%200%201%208%208V28z'%20fill='%23FAF7F2'%20stroke='%232D2A26'%20stroke-width='4'%20stroke-linejoin='round'/%3E%3Ccircle%20cx='33'%20cy='35'%20r='4'%20fill='%23E5A94C'/%3E%3Ccircle%20cx='66'%20cy='33'%20r='4'%20fill='%2368A377'/%3E%3Ccircle%20cx='39'%20cy='49'%20r='4'%20fill='%23D9776C'/%3E%3Ccircle%20cx='61'%20cy='49'%20r='4'%20fill='%238E54E9'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

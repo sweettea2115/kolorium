@@ -14,6 +14,8 @@
     ["Электронная почта", "Email address", "Adresse e-mail", "E-Mail-Adresse", "Correo electrónico"],
     ["Получить ссылку для входа", "Send sign-in link", "Recevoir un lien de connexion", "Anmeldelink senden", "Enviar enlace de acceso"],
     ["Мы отправили ссылку для входа на вашу почту — откройте письмо и нажмите «Sign in»", "We sent a sign-in link to your email — open the message and tap «Sign in»", "Nous avons envoyé un lien de connexion à votre adresse e-mail — ouvrez le message et appuyez sur « Sign in »", "Wir haben einen Anmeldelink an deine E-Mail-Adresse gesendet — öffne die Nachricht und tippe auf „Sign in“", "Te enviamos un enlace de acceso a tu correo — abre el mensaje y pulsa «Sign in»"],
+    ["Вход через этот способ пока недоступен. Используйте электронную почту или продолжите как гость.", "Sign-in with this provider is unavailable. Use email or continue as a guest.", "Cette méthode de connexion est indisponible. Utilisez l’e-mail ou continuez comme invité.", "Diese Anmeldemethode ist nicht verfügbar. Verwende E-Mail oder fahre als Gast fort.", "Este método de acceso no está disponible. Usa el correo electrónico o continúa como invitado."],
+    ["Вы вышли из облачного профиля.", "You signed out of your cloud profile.", "Vous êtes déconnecté de votre profil cloud.", "Du hast dich von deinem Cloud-Profil abgemeldet.", "Has cerrado sesión en tu perfil en la nube."],
     ["6-значный код из письма", "6-digit email code", "Code à 6 chiffres reçu par e-mail", "6-stelliger E-Mail-Code", "Código de 6 dígitos del correo"],
     ["Подтвердить код", "Verify code", "Vérifier le code", "Code bestätigen", "Verificar código"],
     ["Продолжить без входа (Гость)", "Continue as guest", "Continuer sans compte (invité)", "Ohne Anmeldung fortfahren (Gast)", "Continuar sin iniciar sesión (invitado)"],
@@ -213,8 +215,9 @@
     ["Страница", "Page", "Page", "Seite", "Página"],
     ["Сначала добавь книгу", "Add a book first", "Ajoutez d’abord un livre", "Füge zuerst ein Buch hinzu", "Añade un libro primero"],
     ["Продолжи оформление в Telegram.", "Continue checkout in Telegram.", "Continuez le paiement dans Telegram.", "Fahre in Telegram mit dem Kauf fort.", "Continúa el pago en Telegram."],
+    ["Страница Boosty открыта для поддержки автора.", "Boosty is open so you can support the author.", "Boosty est ouvert pour soutenir l’auteur.", "Boosty ist geöffnet, um den Autor zu unterstützen.", "Boosty está abierto para apoyar al autor."],
     ["Оплатить в Telegram Stars", "Pay with Telegram Stars", "Payer avec Telegram Stars", "Mit Telegram Stars bezahlen", "Pagar con Telegram Stars"],
-    ["Оплатить картой / PayPal на Boosty", "Pay by card / PayPal on Boosty", "Payer par carte / PayPal sur Boosty", "Mit Karte / PayPal auf Boosty zahlen", "Pagar con tarjeta / PayPal en Boosty"],
+    ["Поддержать картой РФ на Boosty", "Support with a Russian bank card on Boosty", "Soutenir par carte bancaire russe sur Boosty", "Mit einer russischen Bankkarte auf Boosty unterstützen", "Apoya con una tarjeta bancaria rusa en Boosty"],
     ["Найти общие коды", "Find shared codes", "Trouver des codes partagés", "Geteilte Codes finden", "Buscar códigos compartidos"],
     ["Пока нет общих кодов для этой страницы.", "No shared codes for this page yet.", "Aucun code partagé pour cette page.", "Noch keine geteilten Codes für diese Seite.", "Aún no hay códigos compartidos para esta página."],
     ["Использовать коды", "Use codes", "Utiliser les codes", "Codes verwenden", "Usar códigos"],
@@ -522,13 +525,6 @@
     return languages.indexOf(short) !== -1 ? short : "en";
   }
 
-  function detectLanguage() {
-    const telegramLanguage = window.Telegram && window.Telegram.WebApp &&
-      window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user &&
-      window.Telegram.WebApp.initDataUnsafe.user.language_code;
-    return supportedLanguage(telegramLanguage || (navigator.languages && navigator.languages[0]) || navigator.language);
-  }
-
   function readSavedLanguage() {
     try {
       return localStorage.getItem("KOLORIUM_LANG");
@@ -538,10 +534,18 @@
     }
   }
 
+  function readExplicitLanguageSelection() {
+    try {
+      return localStorage.getItem("KOLORIUM_LANG_SELECTED") === "true";
+    } catch (error) {
+      console.warn("Could not read the saved Kolorium language preference.", error);
+      return false;
+    }
+  }
+
   const savedLanguage = readSavedLanguage();
-  const hasSavedLanguage = Boolean(savedLanguage);
-  let languageChosen = hasSavedLanguage;
-  let currentLang = supportedLanguage(savedLanguage || detectLanguage());
+  let languageChosen = readExplicitLanguageSelection();
+  let currentLang = languageChosen ? supportedLanguage(savedLanguage || "ru") : "ru";
   try {
     localStorage.setItem("KOLORIUM_LANG", currentLang);
   } catch (error) {
@@ -716,6 +720,7 @@
     currentLang = nextLanguage;
     try {
       localStorage.setItem("KOLORIUM_LANG", nextLanguage);
+      if (!detected) localStorage.setItem("KOLORIUM_LANG_SELECTED", "true");
     } catch (error) {
       console.warn("Could not save the Kolorium language.", error);
     }
@@ -750,7 +755,7 @@
     formatTotalTime: formatTotalTime,
     formatUseCount: formatUseCount,
     refreshFromTelegram: function () {
-      if (!languageChosen && window.Telegram && window.Telegram.WebApp) setLanguage(detectLanguage(), true);
+      if (!languageChosen) setLanguage("ru", true);
     }
   };
   Object.defineProperty(window.KoloriumI18n, "currentLang", { get: function () { return currentLang; } });

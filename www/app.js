@@ -3292,10 +3292,8 @@
         const post = communityPosts[Number(target.dataset.communityLike)];
         if (!post || post.id === undefined) return;
         const postId = String(post.id);
-        const isLiked = window.KoloriumCloud.isCommunityPostLiked(postId);
-        const currentLikes = Number(post.likes_count || post.likesCount || 0);
         target.disabled = true;
-        window.KoloriumCloud.toggleLikeCommunityPost(postId, Math.max(0, currentLikes + (isLiked ? -1 : 1)))
+        window.KoloriumCloud.toggleLikeCommunityPost(postId)
           .then(function (result) {
             post.likes_count = result.likesCount;
             try {
@@ -3319,12 +3317,9 @@
         const post = communityPosts[Number(target.dataset.communityReport)];
         if (!post || post.id === undefined) return;
         target.disabled = true;
-        window.KoloriumCloud.reportCommunityPost(
-          post.id,
-          Number(post.reports || post.report_count || 0)
-        ).then(function () {
-          post.reports = Number(post.reports || post.report_count || 0) + 1;
-          if (post.reports >= 3) {
+        window.KoloriumCloud.reportCommunityPost(post.id).then(function (result) {
+          post.reports = Number(result && result.reports);
+          if (result && result.is_hidden) {
             communityPosts = communityPosts.filter(function (item) { return item.id !== post.id; });
             renderCommunityPosts(communityPosts);
           } else {
@@ -3403,9 +3398,13 @@
       } else if (target.hasAttribute("data-shared-report")) {
         const row = currentSharedPages[Number(target.dataset.sharedReport)];
         if (!row || row.id === undefined) return;
-        window.KoloriumCloud.reportSharedPage(row.id, row.reports || row.report_count || 0)
-          .then(function () {
-            row.reports = Number(row.reports || row.report_count || 0) + 1;
+        window.KoloriumCloud.reportSharedPage(row.id)
+          .then(function (result) {
+            row.reports = Number(result && result.reports);
+            if (result && result.is_hidden) {
+              currentSharedPages = currentSharedPages.filter(function (page) { return page.id !== row.id; });
+              renderSharedPages(currentSharedPages);
+            }
             elements.pageCodeFeedback.textContent = i18n.t("Жалоба отправлена.");
           })
           .catch(function (error) {

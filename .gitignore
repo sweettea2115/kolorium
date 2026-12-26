@@ -1,4 +1,7 @@
 node_modules/
+.vscode/mcp.json
+*.jks
+*.keystore
 android/.gradle/
 android/local.properties
 android/app/build/

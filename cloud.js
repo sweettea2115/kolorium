@@ -22,12 +22,42 @@
     const additionalHeaders = Object.assign({}, extraHeaders || {});
     if (SUPABASE_KEY.indexOf("sb_publishable_") === 0) {
       Object.keys(additionalHeaders).forEach(function (name) {
-        if (name.toLowerCase() === "authorization") delete additionalHeaders[name];
+        if (name.toLowerCase() === "authorization" &&
+            additionalHeaders[name] === SUPABASE_KEY) delete additionalHeaders[name];
       });
     } else {
       headers.Authorization = "Bearer " + SUPABASE_KEY;
     }
     return Object.assign(headers, additionalHeaders);
+  }
+
+  async function getAuthenticatedHeaders(extraHeaders) {
+    const isRussian = window.KoloriumI18n && window.KoloriumI18n.currentLang === "ru";
+    const signInMessage = isRussian
+      ? "Войдите в аккаунт, чтобы отправлять данные в сообщество."
+      : "Sign in to use community features.";
+    const expiredMessage = isRussian
+      ? "Срок действия входа истёк. Войдите снова."
+      : "Your sign-in expired. Sign in again.";
+    let session = readAuthSession();
+    if (!session) throw new Error(signInMessage);
+    if (session.expires_at && session.expires_at <= Date.now()) {
+      if (!session.refresh_token) {
+        throw new Error(expiredMessage);
+      }
+      session = await authRequest("token?grant_type=refresh_token", {
+        method: "POST",
+        body: JSON.stringify({ refresh_token: session.refresh_token })
+      });
+      saveAuthSession(session);
+      session = readAuthSession();
+    }
+    if (!session || !session.access_token || (session.expires_at && session.expires_at <= Date.now())) {
+      throw new Error(expiredMessage);
+    }
+    return Object.assign({}, extraHeaders || {}, {
+      Authorization: "Bearer " + session.access_token
+    });
   }
 
   function buildUrl(path) {
@@ -228,24 +258,22 @@
       emptyCodeError.code = "PROMO_INVALID";
       throw emptyCodeError;
     }
-    const encodedCode = encodeURIComponent(code);
-    const rows = await request("/promo_codes?code=eq." + encodedCode + "&is_used=eq.false", {
-      method: "GET"
-    });
-    if (!Array.isArray(rows) || !rows.length) {
-      const invalidCodeError = new Error("Invalid or already-used promo code.");
-      invalidCodeError.code = "PROMO_INVALID";
-      throw invalidCodeError;
+    let result;
+    try {
+      result = await request("/rpc/redeem_promo_code", {
+        method: "POST",
+        body: JSON.stringify({ p_code: code })
+      });
+    } catch (error) {
+      if (/P0001|Invalid or already-used promo code/i.test(String(error.message || ""))) {
+        error.code = "PROMO_INVALID";
+      }
+      throw error;
     }
-    const planDays = Number(rows[0].plan_days);
+    const planDays = Number(result);
     if (![30, 90, 180, 365].includes(planDays)) {
       throw new Error("The promo code has an invalid subscription duration.");
     }
-    await request("/promo_codes?code=eq." + encodedCode + "&is_used=eq.false", {
-      method: "PATCH",
-      headers: { Prefer: "return=minimal" },
-      body: JSON.stringify({ is_used: true, used_at: new Date().toISOString() })
-    });
     return { kind: "timed", planDays: planDays, state: db.activatePro(planDays) };
   }
 
@@ -262,13 +290,15 @@
       }));
       if (!response.ok) {
         const body = await response.text();
-        throw new Error("Supabase request failed (" + response.status + "): " + body.slice(0, 300));
+        const error = new Error("Supabase request failed (" + response.status + "): " + body.slice(0, 300));
+        if (/P0001/.test(body)) error.code = "PROMO_INVALID";
+        throw error;
       }
 
       if (response.status === 204) return null;
       return response.json();
     } catch (error) {
-      if (!silent) notifyUnavailable(error);
+      if (!silent && error.code !== "PROMO_INVALID") notifyUnavailable(error);
       throw error;
     } finally {
       window.clearTimeout(timeout);
@@ -371,7 +401,7 @@
     }).filter(Boolean).slice(0, 40);
     return request("/community_posts", {
       method: "POST",
-      headers: { Prefer: "return=representation" },
+      headers: await getAuthenticatedHeaders({ Prefer: "return=representation" }),
       body: JSON.stringify({
         author_name: authorName,
         author_avatar: authorAvatar || null,
@@ -391,11 +421,10 @@
     return readLikedPostIds().indexOf(String(postId)) !== -1;
   }
 
-  async function toggleLikeCommunityPost(postId, newLikesCount) {
+  async function toggleLikeCommunityPost(postId) {
     const id = String(postId || "").trim();
-    const count = Number(newLikesCount);
-    if (!id || !Number.isInteger(count) || count < 0) {
-      throw new TypeError("Community post ID and like count are invalid.");
+    if (!id) {
+      throw new TypeError("Community post ID is invalid.");
     }
     const likedIds = readLikedPostIds();
     const wasLiked = likedIds.indexOf(id) !== -1;
@@ -403,17 +432,30 @@
       ? likedIds.filter(function (likedId) { return likedId !== id; })
       : likedIds.concat([id]);
     localStorage.setItem("KOLORIUM_LIKED_POSTS", JSON.stringify(updatedIds));
+    let result;
     try {
-      await request("/community_posts?" + new URLSearchParams({ id: "eq." + id }).toString(), {
-        method: "PATCH",
-        headers: { Prefer: "return=representation" },
-        body: JSON.stringify({ likes_count: count })
+      result = await request("/rpc/toggle_community_post_like", {
+        method: "POST",
+        headers: await getAuthenticatedHeaders(),
+        body: JSON.stringify({ p_post_id: id })
       });
     } catch (error) {
       localStorage.setItem("KOLORIUM_LIKED_POSTS", JSON.stringify(likedIds));
       throw error;
     }
-    return { liked: !wasLiked, likesCount: count };
+    const liked = !!(result && result.liked);
+    const likesCount = Number(result && result.likes_count);
+    if (!Number.isInteger(likesCount) || likesCount < 0) {
+      throw new Error("The community like response is invalid.");
+    }
+    const confirmedIds = liked
+      ? (wasLiked ? likedIds : likedIds.concat([id]))
+      : likedIds.filter(function (likedId) { return likedId !== id; });
+    if (confirmedIds.length !== updatedIds.length ||
+        confirmedIds.some(function (likedId, index) { return likedId !== updatedIds[index]; })) {
+      localStorage.setItem("KOLORIUM_LIKED_POSTS", JSON.stringify(confirmedIds));
+    }
+    return { liked: liked, likesCount: likesCount };
   }
 
   function fetchPostComments(postId) {
@@ -425,7 +467,7 @@
     return request("/community_comments?" + query.toString(), { method: "GET" });
   }
 
-  function addPostComment(postId, authorName, body) {
+  async function addPostComment(postId, authorName, body) {
     const cleanPostId = String(postId || "").trim();
     const cleanAuthor = String(authorName || "").trim();
     const cleanBody = String(body || "").trim();
@@ -434,7 +476,7 @@
     }
     return request("/community_comments", {
       method: "POST",
-      headers: { Prefer: "return=representation" },
+      headers: await getAuthenticatedHeaders({ Prefer: "return=representation" }),
       body: JSON.stringify({
         post_id: cleanPostId,
         author_name: cleanAuthor,
@@ -443,21 +485,19 @@
     });
   }
 
-  function reportCommunityPost(postId, currentReports) {
+  async function reportCommunityPost(postId) {
     const id = String(postId || "").trim();
-    const reports = Number(currentReports);
-    if (!id || !Number.isInteger(reports) || reports < 0) {
-      return Promise.reject(new TypeError("Community post ID and report count are invalid."));
+    if (!id) {
+      throw new TypeError("Community post ID is invalid.");
     }
-    const nextReports = reports + 1;
-    return request("/community_posts?" + new URLSearchParams({ id: "eq." + id }).toString(), {
-      method: "PATCH",
-      headers: { Prefer: "return=representation" },
-      body: JSON.stringify({ reports: nextReports, is_hidden: nextReports >= 3 })
+    return request("/rpc/report_community_post", {
+      method: "POST",
+      headers: await getAuthenticatedHeaders(),
+      body: JSON.stringify({ p_post_id: id })
     });
   }
 
-  function publishSharedPage(bookTitle, pageNumber, colorCodes) {
+  async function publishSharedPage(bookTitle, pageNumber, colorCodes) {
     if (typeof bookTitle !== "string" || !bookTitle.trim() ||
         !Number.isInteger(Number(pageNumber)) || Number(pageNumber) < 1 ||
         !Array.isArray(colorCodes)) {
@@ -471,12 +511,37 @@
     });
     return request("/shared_pages", {
       method: "POST",
-      headers: { Prefer: "return=representation" },
+      headers: await getAuthenticatedHeaders({ Prefer: "return=representation" }),
       body: JSON.stringify({
         book_title: bookTitle.slice(0, 120),
         page_number: Number(pageNumber),
         color_codes: safeCodes,
         reports: 0
+      })
+    });
+  }
+
+  async function shareCommunityPagePalette(payload) {
+    const bookId = String(payload && payload.bookId || "").trim();
+    const bookTitle = String(payload && payload.bookTitle || "").trim();
+    const pageNumber = Number(payload && payload.pageNumber);
+    const colorCodes = Array.isArray(payload && payload.colorCodes) ? payload.colorCodes : [];
+    if (!bookId || !bookTitle || !Number.isInteger(pageNumber) || pageNumber < 1) {
+      return Promise.reject(new TypeError("Некорректные данные палитры страницы."));
+    }
+    const safeCodes = colorCodes.filter(function (item) {
+      return item && typeof item.symbol === "string" && /^#[0-9a-f]{6}$/i.test(String(item.hex || ""));
+    }).map(function (item) {
+      return { symbol: String(item.symbol).slice(0, 12), hex: String(item.hex).toUpperCase() };
+    });
+    return request("/community_page_palettes", {
+      method: "POST",
+      headers: await getAuthenticatedHeaders({ Prefer: "return=representation" }),
+      body: JSON.stringify({
+        book_id: bookId,
+        book_title: bookTitle.slice(0, 120),
+        page_number: pageNumber,
+        symbols: safeCodes
       })
     });
   }
@@ -490,15 +555,14 @@
     return request("/shared_pages?" + query.toString(), { method: "GET" });
   }
 
-  function reportSharedPage(rowId, currentReports) {
+  async function reportSharedPage(rowId) {
     if (rowId === undefined || rowId === null || String(rowId).trim() === "") {
-      return Promise.reject(new TypeError("Shared page id is required."));
+      throw new TypeError("Shared page id is required.");
     }
-    const query = new URLSearchParams({ id: "eq." + String(rowId) });
-    return request("/shared_pages?" + query.toString(), {
-      method: "PATCH",
-      headers: { Prefer: "return=representation" },
-      body: JSON.stringify({ reports: Math.max(0, Number(currentReports) || 0) + 1 })
+    return request("/rpc/report_shared_page", {
+      method: "POST",
+      headers: await getAuthenticatedHeaders(),
+      body: JSON.stringify({ p_page_id: String(rowId) })
     });
   }
 
@@ -552,6 +616,7 @@
     isNetworkIssue: isNetworkIssue,
     redeemOneTimePromoCode: redeemOneTimePromoCode,
     publishSharedPage: publishSharedPage,
+    shareCommunityPagePalette: shareCommunityPagePalette,
     fetchSharedPages: fetchSharedPages,
     reportSharedPage: reportSharedPage,
     fetchCommunityPosts: fetchCommunityPosts,
